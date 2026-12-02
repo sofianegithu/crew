@@ -1,6 +1,7 @@
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { runAgent } from "@/lib/agents/runner";
 import { runBossReview } from "@/lib/agents/boss";
+import { maybeEnqueueSelfTune, runSelfTune } from "@/lib/agents/self-tune";
 
 export const DRAIN_BATCH = 6;
 
@@ -37,10 +38,13 @@ export async function drainJobs(limit = DRAIN_BATCH): Promise<number> {
     try {
       if (job.kind === "agent_run") {
         await runAgent(job.payload as never);
-        const pid = (job.payload as { projectId?: string }).projectId;
-        if (pid) await enqueueBossTick(pid);
+        const pl = job.payload as { projectId?: string; agentId?: string };
+        if (pl.projectId) await enqueueBossTick(pl.projectId);
+        if (pl.agentId) await maybeEnqueueSelfTune(admin, pl.agentId);
       } else if (job.kind === "boss_tick") {
         await runBossReview(job.payload as never);
+      } else if (job.kind === "self_tune") {
+        await runSelfTune(job.payload as never);
       }
       await admin.from("jobs").update({ status: "done", finished_at: new Date().toISOString() }).eq("id", job.id);
     } catch (e) {
