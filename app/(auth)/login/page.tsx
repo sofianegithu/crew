@@ -29,11 +29,26 @@ export default function LoginPage() {
     router.refresh();
   }
 
+  async function onGoogle() {
+    setError(null);
+    const supabase = getBrowserSupabase();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/api/auth/oauth-callback` },
+    });
+    if (error) setError(error.message);
+  }
+
   return (
     <main className="min-h-dvh flex items-center justify-center px-6">
       <div className="panel w-full max-w-sm p-8">
         <h1 className="font-title text-3xl mb-1">Welcome back</h1>
         <p className="text-dim text-sm mb-6">Log in to your agency workspace.</p>
+        <button type="button" onClick={onGoogle}
+          className="w-full py-2.5 mb-4 rounded-lg hairline text-sm font-medium hover:bg-[var(--panel-raised)] transition">
+          Continue with Google
+        </button>
+        <p className="text-xs text-faint text-center mb-4">or use your email</p>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-xs text-dim mb-1">Email</label>
