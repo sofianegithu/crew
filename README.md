@@ -76,7 +76,7 @@ docs/           screenshots and design notes
 - Channel connectors: client context from Gmail, Slack and WhatsApp routed into the right project
 - Rich agent responses: charts, quick-reply buttons, checklists and structured cards
 - Self-host: bring your own API keys (OpenAI, Anthropic, DeepSeek, OpenRouter, NVIDIA, Google, Mistral, Groq, xAI, Together) with key validation and a test-connection button
-- Cloud: token-based pricing with provider pass-through plus margin
+- Cloud: credits meter each agent run; plans include a monthly credit allowance
 - Team agents: talk to any agent or the whole team; new projects auto-assign the best crew; agents refine their own prompts from your context
 - Sign in with Google (GitHub later)
 - Desktop app: coming soon
