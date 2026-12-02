@@ -18,6 +18,7 @@ export default function NewProjectWizard() {
   const [brief, setBrief] = useState("");
   const [creditCap, setCreditCap] = useState("");
   const [crew, setCrew] = useState<string[]>(STARTER_AGENTS.map((a) => a.key));
+  const [autoAssign, setAutoAssign] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,7 +33,7 @@ export default function NewProjectWizard() {
     const res = await fetch("/api/projects", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, eventType, brief, creditCap: creditCap || null, crew }),
+      body: JSON.stringify({ name, eventType, brief, creditCap: creditCap || null, ...(autoAssign ? {} : { crew }) }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
@@ -82,7 +83,14 @@ export default function NewProjectWizard() {
         <section className="panel p-6">
           <h2 className="text-sm font-medium mb-1">Pick the crew</h2>
           <p className="text-xs text-faint mb-4">The Boss agent is always on - it watches the room and flags risks.</p>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <label className="flex items-start gap-3 p-3.5 rounded-xl hairline mb-3 cursor-pointer">
+            <input type="checkbox" checked={autoAssign} onChange={(e) => setAutoAssign(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="block text-sm font-medium">Auto-assign the best agents</span>
+              <span className="block text-xs text-faint">Recommended - an agent reads your brief and staffs the crew, adding specialists when the event needs them.</span>
+            </span>
+          </label>
+          <ul className={`grid gap-2 sm:grid-cols-2 ${autoAssign ? "opacity-40 pointer-events-none" : ""}`}>
             {STARTER_AGENTS.map((a) => {
               const on = crew.includes(a.key);
               const meta = DEPARTMENT_META[a.key];
