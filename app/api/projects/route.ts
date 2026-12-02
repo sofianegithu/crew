@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL } from "@/lib/agents/starter-library";
+import { planCrew, fallbackCrew, PlannedAgent } from "@/lib/agents/auto-assign";
+import { RegistryModel } from "@/lib/llm/adapter";
 
 export const runtime = "nodejs";
 
@@ -17,7 +19,7 @@ export async function POST(req: Request) {
   const creditCap = body.creditCap === null || body.creditCap === undefined || body.creditCap === ""
     ? null
     : Math.max(0, Number(body.creditCap));
-  const crew: string[] = Array.isArray(body.crew) ? body.crew.map(String) : STARTER_AGENTS.map((a) => a.key);
+  const crew: string[] | null = Array.isArray(body.crew) ? body.crew.map(String) : null;
   if (!name) return NextResponse.json({ error: "Project name is required" }, { status: 400 });
   if (creditCap !== null && !Number.isFinite(creditCap)) {
     return NextResponse.json({ error: "Credit cap must be a number" }, { status: 400 });
@@ -53,13 +55,28 @@ export async function POST(req: Request) {
     if (mErr) return NextResponse.json({ error: mErr.message }, { status: 500 });
   }
 
-  // 4. crew: selected starter agents + the boss agent (always on)
-  const picked = STARTER_AGENTS.filter((a) => crew.includes(a.key));
+  // 4. crew: explicit selection, or auto-assign the best agents from the brief
+  const admin = getAdminSupabase();
+  let picked: PlannedAgent[];
+  let autoAssigned = false;
+  if (crew === null) {
+    autoAssigned = true;
+    const { data: regModel } = await admin
+      .from("model_registry")
+      .select("id, provider, model_id, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup")
+      .eq("id", DEFAULT_MODEL)
+      .single();
+    picked = regModel
+      ? (await planCrew({ name, eventType, brief, registryModel: regModel as RegistryModel })) ?? fallbackCrew()
+      : fallbackCrew();
+  } else {
+    picked = STARTER_AGENTS.filter((a) => crew.includes(a.key)).map((a) => ({ ...a }));
+  }
   const rows = [...picked, BOSS_AGENT].map((a) => ({
     agency_id: member.agency_id,
     project_id: project.id,
     name: a.name,
-    department: a.key,
+    department: a.key.startsWith("custom:") ? "custom" : a.key,
     instructions: a.instructions,
     model_id: DEFAULT_MODEL,
     is_starter: true,
@@ -69,12 +86,11 @@ export async function POST(req: Request) {
   if (agErr) return NextResponse.json({ error: agErr.message }, { status: 500 });
 
   // 5. welcome event (service role: system events are not user-authored)
-  const admin = getAdminSupabase();
   await admin.from("events").insert({
     agency_id: member.agency_id,
     project_id: project.id,
     kind: "system",
-    body: `Project created. Crew: ${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
+    body: `Project created. ${autoAssigned ? "Crew auto-assigned from the brief: " : "Crew: "}${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
       brief.trim() ? "Brief saved to shared memory." : "No brief yet - paste one in Memory."
     }`,
   });
