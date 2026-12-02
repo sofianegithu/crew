@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Sun, LayoutGrid, Coins, Users, LogOut } from "lucide-react";
+import { Sun, LayoutGrid, Coins, Users, LogOut, Settings } from "lucide-react";
 import { getSessionContext } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -47,6 +47,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/app/team" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-dim hover:bg-[var(--panel-raised)] hover:text-[var(--text)] transition">
             <Users size={16} /> Team
           </Link>
+          <Link href="/app/settings" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-dim hover:bg-[var(--panel-raised)] hover:text-[var(--text)] transition">
+            <Settings size={16} /> Settings
+          </Link>
         </nav>
         <div className="mt-auto flex items-center justify-between px-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -76,6 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Link href="/app/credits" className="px-2.5 py-1.5 rounded-lg text-dim">Credits</Link>
             )}
             <Link href="/app/team" className="px-2.5 py-1.5 rounded-lg text-dim">Team</Link>
+            <Link href="/app/settings" className="px-2.5 py-1.5 rounded-lg text-dim">Settings</Link>
             <ThemeToggle />
             <form action="/api/auth/signout" method="post">
               <button className="p-1.5 rounded-lg text-dim" aria-label="Log out">
