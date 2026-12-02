@@ -70,7 +70,19 @@ db/migrations/  SQL migrations (0001+)
 docs/           screenshots and design notes
 ```
 
+
+## Roadmap
+
+- Channel connectors: client context from Gmail, Slack and WhatsApp routed into the right project
+- Rich agent responses: charts, quick-reply buttons, checklists and structured cards
+- Self-host: bring your own API keys (OpenAI, Anthropic, DeepSeek, OpenRouter, NVIDIA, Google, Mistral, Groq, xAI, Together) with key validation and a test-connection button
+- Cloud: token-based pricing with provider pass-through plus margin
+- Team agents: talk to any agent or the whole team; new projects auto-assign the best crew; agents refine their own prompts from your context
+- Sign in with Google (GitHub later)
+- Desktop app: coming soon
+
 ## License
+
 
 MIT - see [LICENSE](LICENSE). Commercial and enterprise terms for hosted or supported use are available from Eventech LLC (help@eventech.cloud).
 
