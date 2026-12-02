@@ -118,7 +118,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const after = Number(new URL(req.url).searchParams.get("after") ?? 0);
   let q = supabase
     .from("events")
-    .select("id, kind, department, body, author_member, author_agent, citations, mentions, created_at")
+    .select("id, kind, department, body, author_member, author_agent, citations, mentions, blocks, created_at")
     .eq("project_id", projectId)
     .order("id", { ascending: false })
     .limit(100);

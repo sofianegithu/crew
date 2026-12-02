@@ -20,7 +20,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const [{ data: agents }, { data: events }, { data: members }, { data: memory }, { data: cards }] =
     await Promise.all([
       supabase.from("agents").select("id, name, department").eq("project_id", id).order("created_at", { ascending: true }),
-      supabase.from("events").select("id, kind, author_member, author_agent, department, body, citations, model_id, credits, created_at")
+      supabase.from("events").select("id, kind, author_member, author_agent, department, body, citations, model_id, credits, blocks, created_at")
         .eq("project_id", id).order("id", { ascending: true }).limit(200),
       supabase.from("project_members").select("member_id, members(display_name)").eq("project_id", id),
       supabase.from("memory_items").select("id, type, title, updated_at").eq("project_id", id).order("updated_at", { ascending: false }).limit(20),

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
 import { usePresence } from "./use-presence";
-import { SendHorizonal, AtSign } from "lucide-react";
+import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle } from "lucide-react";
+import { safeBlocks, type Block } from "@/lib/blocks";
 
 export interface RoomEvent {
   id: number;
@@ -16,6 +17,7 @@ export interface RoomEvent {
   citations: string[];
   model_id: string | null;
   credits: number | null;
+  blocks: unknown;
   created_at: string;
 }
 
@@ -92,17 +94,17 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [events.length, thinkingAgents.length]);
 
-  const send = useCallback(async () => {
-    const text = draft.trim();
+  const send = useCallback(async (override?: string) => {
+    const text = (override ?? draft).trim();
     if (!text || sending) return;
     setSending(true);
-    setDraft("");
+    if (override === undefined) setDraft("");
     const res = await fetch(`/api/projects/${projectId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: text }),
     });
-    if (!res.ok) setDraft(text);
+    if (!res.ok && override === undefined) setDraft(text);
     setSending(false);
   }, [draft, sending, projectId]);
 
@@ -121,7 +123,8 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         )}
         {events.map((e) => (
           <RoomEventRow key={e.id} event={e} agent={e.author_agent ? agentById.get(e.author_agent) : undefined}
-            authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined} />
+            authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined}
+            onAnswer={canPost ? (text) => send(text) : undefined} />
         ))}
         {thinkingAgents.map((a) => {
           const meta = DEPARTMENT_META[a.department] ?? DEPARTMENT_META.custom;
@@ -196,13 +199,16 @@ function RoomEventRow({
   event,
   agent,
   authorName,
+  onAnswer,
 }: {
   event: RoomEvent;
   agent?: RoomAgent;
   authorName?: string;
+  onAnswer?: (text: string) => void;
 }) {
   const meta = DEPARTMENT_META[event.department ?? ""] ?? DEPARTMENT_META.custom;
   const time = new Date(event.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const blocks = safeBlocks(event.blocks);
 
   if (event.kind === "system" || event.kind === "handoff") {
     return (
@@ -239,6 +245,9 @@ function RoomEventRow({
           )}
         </header>
         <p className="text-sm mt-1 whitespace-pre-wrap break-words">{event.body}</p>
+        {blocks.map((b, i) => (
+          <BlockCard key={i} block={b} onAnswer={onAnswer} />
+        ))}
         {event.citations?.length > 0 && (
           <div className="flex gap-1.5 mt-2 flex-wrap">
             {event.citations.slice(0, 5).map((c) => (
@@ -250,5 +259,122 @@ function RoomEventRow({
         )}
       </div>
     </article>
+  );
+}
+
+function BlockCard({ block, onAnswer }: { block: Block; onAnswer?: (text: string) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+
+  if (block.type === "question") {
+    return (
+      <div className="panel-raised hairline rounded-xl p-3 mt-2 max-w-md">
+        <div className="flex items-start gap-2">
+          <HelpCircle size={15} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
+          <p className="text-sm">{block.text}</p>
+        </div>
+        <div className="flex gap-2 mt-2.5 flex-wrap">
+          {block.options.map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              disabled={!onAnswer || picked !== null}
+              onClick={() => {
+                setPicked(opt);
+                onAnswer?.(opt);
+              }}
+              className={`text-xs px-3 py-1.5 rounded-lg hairline transition ${
+                picked === opt
+                  ? "bg-[var(--accent)] text-white border-transparent"
+                  : "hover:bg-[var(--panel-raised)] disabled:opacity-50"
+              }`}
+            >
+              {picked === opt && <Check size={11} className="inline -mt-0.5 mr-1" aria-hidden />}
+              {opt}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === "checklist") {
+    return (
+      <div className="panel-raised hairline rounded-xl p-3 mt-2 max-w-md">
+        <div className="flex items-center gap-2 mb-1.5">
+          <ListChecks size={15} className="text-[var(--accent)]" aria-hidden />
+          <p className="text-sm font-medium">{block.title}</p>
+        </div>
+        <ul className="space-y-1">
+          {block.items.map((item, i) => (
+            <li key={i} className="flex items-start gap-2 text-sm">
+              <span
+                className={`mt-0.5 w-4 h-4 rounded shrink-0 hairline flex items-center justify-center ${
+                  item.checked ? "bg-[var(--accent)] text-white border-transparent" : ""
+                }`}
+                aria-hidden
+              >
+                {item.checked && <Check size={11} />}
+              </span>
+              <span className={item.checked ? "text-dim line-through" : ""}>{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  // chart
+  const W = 460;
+  const H = 170;
+  const PAD_L = 8;
+  const PAD_B = 34;
+  const PAD_T = 30;
+  const max = Math.max(...block.points.map((pt) => pt.value), 1);
+  const innerW = W - PAD_L - 8;
+  const innerH = H - PAD_T - PAD_B;
+  const fmt = (v: number) =>
+    `${block.unit ?? ""}${Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : v}`;
+  const bars = block.kind === "bar";
+  const step = innerW / block.points.length;
+  const linePts = block.points
+    .map((pt, i) => `${PAD_L + step * i + step / 2},${PAD_T + innerH - (pt.value / max) * innerH}`)
+    .join(" ");
+  return (
+    <div className="panel-raised hairline rounded-xl p-3 mt-2 max-w-lg">
+      <div className="flex items-center gap-2 mb-1">
+        {bars ? <BarChart3 size={15} className="text-[var(--accent)]" aria-hidden /> : <LineChart size={15} className="text-[var(--accent)]" aria-hidden />}
+        <p className="text-sm font-medium">{block.title}</p>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${block.title}: ${block.points.map((pt) => `${pt.label} ${fmt(pt.value)}`).join(", ")}`}>
+        {block.points.map((pt, i) => {
+          const cx = PAD_L + step * i + step / 2;
+          const h = (pt.value / max) * innerH;
+          return (
+            <g key={i}>
+              {bars ? (
+                <rect
+                  x={cx - Math.min(step * 0.32, 22)}
+                  y={PAD_T + innerH - h}
+                  width={Math.min(step * 0.64, 44)}
+                  height={Math.max(h, 2)}
+                  rx={3}
+                  fill="var(--accent)"
+                  opacity={0.85}
+                />
+              ) : (
+                <circle cx={cx} cy={PAD_T + innerH - h} r={3.5} fill="var(--accent)" />
+              )}
+              <text x={cx} y={H - 18} textAnchor="middle" className="fill-[var(--dim)]" fontSize={10}>
+                {pt.label.length > 12 ? `${pt.label.slice(0, 11)}…` : pt.label}
+              </text>
+              <text x={cx} y={PAD_T + innerH - h - 5} textAnchor="middle" className="fill-[var(--dim)]" fontSize={10}>
+                {fmt(pt.value)}
+              </text>
+            </g>
+          );
+        })}
+        {!bars && <polyline points={linePts} fill="none" stroke="var(--accent)" strokeWidth={2} />}
+      </svg>
+    </div>
   );
 }
