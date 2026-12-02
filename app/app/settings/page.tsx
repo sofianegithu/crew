@@ -1,6 +1,7 @@
 import { getSessionContext } from "@/lib/supabase/server";
 import { CONNECTORS } from "@/lib/connectors";
 import { SettingsClient } from "./settings-client";
+import { ProviderKeys } from "./provider-keys";
 
 export default async function SettingsPage({
   searchParams,
@@ -37,6 +38,9 @@ export default async function SettingsPage({
         projects={projects ?? []}
         isManager={member.role === "manager"}
       />
+      <div className="mt-6">
+        <ProviderKeys isManager={member.role === "manager"} />
+      </div>
     </div>
   );
 }
