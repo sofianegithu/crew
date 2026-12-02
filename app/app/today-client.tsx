@@ -59,6 +59,7 @@ export function CommandBar({ projects, bossByProject }: { projects: { id: string
   }
 
   if (projects.length === 0) return null;
+  const safePid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(pid) ? pid : "";
   return (
     <div>
       <div className="panel flex items-center gap-2 pl-4 pr-2 py-2 focus-within:border-[var(--border-strong)] transition">
@@ -83,7 +84,7 @@ export function CommandBar({ projects, bossByProject }: { projects: { id: string
       </div>
       {state === "sent" && (
         <p className="text-xs text-[var(--ok)] mt-2">
-          Sent to the Boss. Work starts now and the answer lands in the room. <Link className="underline" href={`/app/projects/${pid}`}>Open room</Link>
+          Sent to the Boss. Work starts now and the answer lands in the room. <Link className="underline" href={`/app/projects/${safePid}`}>Open room</Link>
         </p>
       )}
       {state === "error" && <p className="text-xs text-[var(--danger)] mt-2">Could not dispatch. Try again.</p>}
