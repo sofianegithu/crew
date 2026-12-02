@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { getSessionContext } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id: projectId } = await params;
+  const { supabase, user, member } = await getSessionContext();
+  if (!user || !member) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (member.role !== "manager") return NextResponse.json({ error: "Managers build agents" }, { status: 403 });
+
+  const body = await req.json().catch(() => ({}));
+  const name = String(body.name ?? "").trim().slice(0, 80);
+  const department = String(body.department ?? "custom").slice(0, 30);
+  const instructions = String(body.instructions ?? "").trim().slice(0, 4000);
+  const modelId = String(body.modelId ?? "");
+  if (!name || !instructions) return NextResponse.json({ error: "Name and instructions are required" }, { status: 400 });
+
+  const { data: model } = await supabase.from("model_registry").select("id").eq("id", modelId).eq("active", true).maybeSingle();
+  if (!model) return NextResponse.json({ error: "Unknown model" }, { status: 400 });
+
+  const { data: project } = await supabase.from("projects").select("agency_id").eq("id", projectId).single();
+  const { data: agent, error } = await supabase
+    .from("agents")
+    .insert({
+      agency_id: project!.agency_id,
+      project_id: projectId,
+      name,
+      department: ["creative", "budget", "runofshow", "clientcomms", "boss", "custom"].includes(department) ? department : "custom",
+      instructions,
+      model_id: modelId,
+      is_starter: false,
+      created_by: member.id,
+    })
+    .select("id")
+    .single();
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, agentId: agent.id });
+}
