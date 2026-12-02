@@ -67,7 +67,7 @@ create table if not exists public.model_registry (
   tier text not null check (tier in ('economy','balanced','premium')),
   input_usd_per_mtok numeric(12,6) not null default 0,
   output_usd_per_mtok numeric(12,6) not null default 0,
-  credit_markup numeric(6,3) not null default 1.5,
+  credit_markup numeric(6,3) not null default 1.0,
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -269,7 +269,7 @@ $$;
 -- ============ seed: model registry (Cloudflare Workers AI free allocation to start) ============
 insert into public.model_registry (id, provider, model_id, label, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup)
 values
-  ('cfai:@cf/meta/llama-3.1-8b-instruct', 'cfai', '@cf/meta/llama-3.1-8b-instruct', 'Llama 3.1 8B (free)', 'economy', 0, 0, 1.5),
-  ('cfai:@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'cfai', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B (free)', 'balanced', 0, 0, 1.5),
-  ('cfai:@cf/mistral/mistral-7b-instruct-v0.1', 'cfai', '@cf/mistral/mistral-7b-instruct-v0.1', 'Mistral 7B (free)', 'premium', 0, 0, 1.5)
+  ('cfai:@cf/meta/llama-3.1-8b-instruct', 'cfai', '@cf/meta/llama-3.1-8b-instruct', 'Llama 3.1 8B (free)', 'economy', 0, 0, 1.0),
+  ('cfai:@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'cfai', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B (free)', 'balanced', 0, 0, 1.0),
+  ('cfai:@cf/mistral/mistral-7b-instruct-v0.1', 'cfai', '@cf/mistral/mistral-7b-instruct-v0.1', 'Mistral 7B (free)', 'premium', 0, 0, 1.0)
 on conflict (id) do nothing;
