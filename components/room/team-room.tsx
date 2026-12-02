@@ -38,6 +38,7 @@ interface Props {
 export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPost }: Props) {
   const [events, setEvents] = useState<RoomEvent[]>(initialEvents);
   const [draft, setDraft] = useState("");
+  const [addressTo, setAddressTo] = useState(""); // "" = whole room, otherwise an agent id
   const [sending, setSending] = useState(false);
   const [announce, setAnnounce] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -102,11 +103,11 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     const res = await fetch(`/api/projects/${projectId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body: text }),
+      body: JSON.stringify({ body: text, ...(addressTo ? { agentId: addressTo } : {}) }),
     });
     if (!res.ok && override === undefined) setDraft(text);
     setSending(false);
-  }, [draft, sending, projectId]);
+  }, [draft, sending, projectId, addressTo]);
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -166,6 +167,20 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             send();
           }}
         >
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs text-faint">To</span>
+            <select
+              value={addressTo}
+              onChange={(e) => setAddressTo(e.target.value)}
+              aria-label="Address a specific agent"
+              className="bg-[var(--panel-raised)] hairline rounded-lg text-xs px-2 py-1.5 outline-none max-w-56"
+            >
+              <option value="">The room (agents join when @mentioned)</option>
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+          </div>
           <div className="flex items-end gap-2">
             <div className="flex-1 relative">
               <AtSign size={15} className="absolute left-3 top-3 text-faint pointer-events-none" />
@@ -179,7 +194,11 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
                   }
                 }}
                 rows={1}
-                placeholder="Message the room. @creative @budget @runofshow @clientcomms to wake an agent."
+                placeholder={
+                  addressTo
+                    ? `Message ${agentById.get(addressTo)?.name ?? "this agent"} directly.`
+                    : "Message the room, or pick an agent above to talk to them directly."
+                }
                 aria-label="Message the team room"
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--panel-raised)] hairline text-base md:text-sm resize-none min-h-10 max-h-40"
               />
