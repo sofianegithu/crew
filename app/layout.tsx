@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-instrument" });
 
 export const metadata: Metadata = {
-  title: "Crew - AI production crew for event agencies",
+  title: "Cuedelta - AI production crew for event agencies",
   description:
     "Stop re-explaining your projects to AI. Get a ready production team for every event, with decks and budgets done in minutes.",
 };

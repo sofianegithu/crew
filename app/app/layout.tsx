@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">Skip to content</a>
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-[var(--border)] p-4 gap-1">
         <div className="px-2 py-3">
-          <p className="font-title text-xl leading-none">Crew</p>
+          <p className="font-title text-xl leading-none">Cuedelta</p>
           <p className="text-xs text-faint mt-1 truncate">{agency?.name ?? "Agency"}</p>
         </div>
         <nav className="flex flex-col gap-0.5 mt-2" aria-label="Workspace">
@@ -69,7 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* mobile top bar */}
         <div className="md:hidden flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
           <div className="min-w-0">
-            <p className="font-title text-lg leading-none">Crew</p>
+            <p className="font-title text-lg leading-none">Cuedelta</p>
             <p className="text-[10px] text-faint truncate">{agency?.name ?? "Agency"}</p>
           </div>
           <nav className="flex items-center gap-1 text-xs" aria-label="Workspace">

@@ -8,7 +8,7 @@
   
   "observability": { "enabled": true, "logs": { "enabled": true, "persist": false, "invocation_logs": false }, "traces": { "enabled": false, "persist": false } },
   "vars": {
-    "NEXT_PUBLIC_APP_NAME": "Crew",
+    "NEXT_PUBLIC_APP_NAME": "Cuedelta",
     "CLOUDFLARE_ACCOUNT_ID": "dc82af5149c5e4919c9c2343af5ed48e"
   }
   // Secrets (SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_AI_TOKEN, DRAIN_SECRET) via `wrangler secret put`.

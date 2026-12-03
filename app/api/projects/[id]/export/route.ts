@@ -114,7 +114,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     y -= opts.gap ?? 4;
   };
 
-  write("Crew - Project recap", { size: 20, b: true, gap: 2 });
+  write("Cuedelta - Project recap", { size: 20, b: true, gap: 2 });
   write(`${project.name} - ${project.event_type ?? "event"} - exported ${new Date().toLocaleDateString("en-GB")}`, { size: 10, color: dim, gap: 14 });
 
   const brief = items.find((m) => m.type === "brief");
