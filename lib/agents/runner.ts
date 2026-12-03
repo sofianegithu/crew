@@ -319,6 +319,10 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     });
     const msg = e instanceof Error ? e.message : String(e);
     await admin.from("runs").update({ status: "failed", error: msg.slice(0, 500), finished_at: new Date().toISOString() }).eq("id", run.id);
+    const friendly = /429|allocation|rate limit|quota/i.test(msg)
+      ? "The model provider is out of capacity right now. Credits were not charged. Try again shortly, or add your own provider key in Settings."
+      : "This run failed and no credits were charged. Try again in a moment.";
+    await postSystem(admin, agent, `${agent.name}: ${friendly}`).catch(() => {});
     return { runId: run.id, status: "failed", error: msg };
   }
 }

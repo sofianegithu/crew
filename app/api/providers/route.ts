@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   const spec = getProvider(providerId);
   if (!spec) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   if (apiKey.length < 8) return NextResponse.json({ error: "Key looks too short" }, { status: 400 });
-  const bu = validateBaseUrl(String(body.base_url ?? spec.defaultBaseUrl));
+  const bu = validateBaseUrl(String(body.base_url || spec.defaultBaseUrl));
   if (!bu.ok) return NextResponse.json({ error: bu.error }, { status: 400 });
 
   const admin = getAdminSupabase();
