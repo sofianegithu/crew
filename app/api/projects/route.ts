@@ -59,6 +59,7 @@ export async function POST(req: Request) {
   const admin = getAdminSupabase();
   let picked: PlannedAgent[];
   let autoAssigned = false;
+  let usedStarterFallback = false;
   if (crew === null) {
     autoAssigned = true;
     const { data: regModel } = await admin
@@ -66,9 +67,11 @@ export async function POST(req: Request) {
       .select("id, provider, model_id, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup")
       .eq("id", DEFAULT_MODEL)
       .single();
-    picked = regModel
-      ? (await planCrew({ name, eventType, brief, registryModel: regModel as RegistryModel })) ?? fallbackCrew()
-      : fallbackCrew();
+    const planned = regModel
+      ? await planCrew({ name, eventType, brief, registryModel: regModel as RegistryModel })
+      : null;
+    usedStarterFallback = !planned;
+    picked = planned ?? fallbackCrew();
   } else {
     picked = STARTER_AGENTS.filter((a) => crew.includes(a.key)).map((a) => ({ ...a }));
   }
@@ -90,7 +93,7 @@ export async function POST(req: Request) {
     agency_id: member.agency_id,
     project_id: project.id,
     kind: "system",
-    body: `Project created. ${autoAssigned ? "Crew auto-assigned from the brief: " : "Crew: "}${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
+    body: `Project created. ${autoAssigned ? (usedStarterFallback ? "Auto-assign was unavailable, so the standard starter crew was used: " : "Crew auto-assigned from the brief: ") : "Crew: "}${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
       brief.trim() ? "Brief saved to shared memory." : "No brief yet - paste one in Memory."
     }`,
   });
