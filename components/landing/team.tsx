@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 type Shape = "circle" | "square" | "tri" | "cloud" | "hex";
 type State = "queued" | "working" | "done";
 
-const TEAM: { name: string; role: string; shape: Shape; fill: string; task: string }[] = [
+export const TEAM: { name: string; role: string; shape: Shape; fill: string; task: string }[] = [
   { name: "Creative Director", role: "Concepts and mood", shape: "circle", fill: "var(--ed-acc)", task: "Drafting 2 concept directions" },
   { name: "Budget & Vendors", role: "Quotes and costs", shape: "square", fill: "var(--ed-ink)", task: "Requesting 3 AV quotes" },
   { name: "Run-of-Show", role: "Timeline and cues", shape: "tri", fill: "#d9a441", task: "Building the 14 Dec timeline" },
@@ -61,7 +61,7 @@ export function Agent({ shape, fill: base, state, size = 88, reduce, soft }: { s
   );
 }
 
-function useCycle() {
+export function useCycle() {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-10% 0px" });
@@ -77,7 +77,7 @@ function useCycle() {
 
 const mono = "font-num uppercase tracking-[0.18em] text-[11px]";
 
-function Status({ s }: { s: State }) {
+export function Status({ s }: { s: State }) {
   return (
     <span className={`${mono} inline-flex items-center gap-1.5 ${s === "working" ? "ed-acc" : "ed-dim"}`}>
       <span className="inline-block size-1.5 rounded-full" style={{ background: s === "queued" ? "var(--ed-line)" : "var(--ed-acc)", animation: s === "working" ? "ed-blink 1s steps(2) infinite" : undefined }} />

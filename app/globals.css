@@ -160,3 +160,16 @@ body {
 .ed-dots { background-image: radial-gradient(var(--ed-dim) 1px, transparent 1px); background-size: 22px 22px; }
 @keyframes ed-scan { 0% { transform: translateY(-10%) } 100% { transform: translateY(110%) } }
 @keyframes ed-blink { 50% { opacity: 0 } }
+
+/* Modern landing scope (aurora / bento). Light + dark via data-theme. */
+.mx { --accent:var(--mx-acc); --border:var(--mx-line); --text-faint:var(--mx-dim); background:var(--mx-bg); color:var(--mx-fg); }
+.mx-aurora { --mx-bg:#faf9ff; --mx-fg:#0e0c1a; --mx-dim:rgb(14 12 26 / .62); --mx-card:rgb(255 255 255 / .74); --mx-card2:rgb(14 12 26 / .04); --mx-line:rgb(14 12 26 / .1); --mx-acc:#ef5a2b; --mx-r:28px; --mx-blob:.26; --mx-grad:linear-gradient(90deg,#ff6a3d,#ff3d8b 55%,#7c5cff); --mx-shadow:0 30px 80px -30px rgb(124 92 255 / .35),0 8px 24px -12px rgb(14 12 26 / .12); }
+[data-theme="dark"] .mx-aurora { --mx-bg:#07060e; --mx-fg:#f5f3ff; --mx-dim:rgb(245 243 255 / .62); --mx-card:rgb(255 255 255 / .05); --mx-card2:rgb(255 255 255 / .06); --mx-line:rgb(255 255 255 / .11); --mx-acc:#ff7a4d; --mx-blob:.45; --mx-shadow:0 40px 100px -40px rgb(124 92 255 / .28),0 8px 24px -12px rgb(0 0 0 / .6); }
+.mx-bento { --mx-bg:#f3f3f1; --mx-fg:#121212; --mx-dim:rgb(18 18 18 / .6); --mx-card:#ffffff; --mx-card2:rgb(18 18 18 / .04); --mx-line:rgb(18 18 18 / .09); --mx-acc:#ec5628; --mx-r:22px; --mx-grad:linear-gradient(90deg,#ec5628,#ff9a5c); --mx-shadow:0 24px 60px -28px rgb(18 18 18 / .28),0 2px 6px rgb(18 18 18 / .05); }
+[data-theme="dark"] .mx-bento { --mx-bg:#0a0a0a; --mx-fg:#f4f4f2; --mx-dim:rgb(244 244 242 / .6); --mx-card:#141414; --mx-card2:rgb(255 255 255 / .05); --mx-line:rgb(255 255 255 / .09); --mx-acc:#ff6a3a; --mx-shadow:0 24px 60px -28px rgb(0 0 0 / .9),0 0 0 1px rgb(255 255 255 / .03); }
+.mx-card { background:var(--mx-card); border:1px solid var(--mx-line); border-radius:var(--mx-r); box-shadow:var(--mx-shadow); }
+.mx-aurora .mx-card { backdrop-filter:blur(18px); }
+.mx-dim { color:var(--mx-dim); } .mx-acc { color:var(--mx-acc); } .mx-ln { border-color:var(--mx-line); }
+.mx-grad-text { background:var(--mx-grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+@keyframes mx-float { 0%,100% { transform:translate3d(0,0,0) scale(1) } 50% { transform:translate3d(3%,4%,0) scale(1.08) } }
+@media (prefers-reduced-motion: reduce) { .mx-blob { animation:none !important } }

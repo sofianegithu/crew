@@ -1,5 +1,5 @@
-import { Landing } from "@/components/landing/landing";
+import { ModernLanding } from "@/components/landing/modern";
 
 export default function Page() {
-  return <Landing variant="glyph" />;
+  return <ModernLanding look="aurora" />;
 }
