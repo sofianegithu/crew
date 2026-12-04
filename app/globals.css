@@ -176,3 +176,18 @@ body {
 
 .mx h1, .mx h2, .mx h3 { text-wrap: balance; }
 .mx-gridbg { background-image: linear-gradient(var(--mx-line) 1px, transparent 1px), linear-gradient(90deg, var(--mx-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at 50% 30%, black 10%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 10%, transparent 70%); opacity:.55; }
+
+/* Buddy: animated agent characters */
+.bd { transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bd-idle { 0%,100% { transform: translateY(0) scale(1,1) } 50% { transform: translateY(-2.5%) scale(1.02,.98) } }
+@keyframes bd-hop { 0%,100% { transform: translateY(0) scale(1.05,.95) } 40% { transform: translateY(-12%) scale(.97,1.04) } 70% { transform: translateY(0) scale(1.05,.95) } }
+@keyframes bd-shadow { 0%,100% { transform: scale(1.05); opacity:.18 } 40% { transform: scale(.8); opacity:.1 } }
+@keyframes bd-blink { 0%,90%,100% { transform: scaleY(1) } 94% { transform: scaleY(.1) } }
+@keyframes bd-wave { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-32deg) } 60% { transform: rotate(14deg) } }
+@keyframes bd-cheerL { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-14px) rotate(-12deg) } }
+@keyframes bd-cheerR { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-14px) rotate(12deg) } }
+@keyframes bd-spin { to { transform: rotate(360deg) } }
+@keyframes bd-pop { 0%,55%,100% { transform: scale(.4); opacity:0 } 65%,90% { transform: scale(1); opacity:1 } }
+@keyframes bd-twinkle { 0%,100% { transform: scale(1) rotate(0); opacity:1 } 50% { transform: scale(.65) rotate(20deg); opacity:.65 } }
+@keyframes bd-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@media (prefers-reduced-motion: reduce) { .bd { animation: none !important } .bd * { animation: none !important } }

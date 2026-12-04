@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, Plus, Star } from "lucide-react";
-import { Agent, Status, TEAM, useCycle } from "@/components/landing/team";
+import { Buddy } from "@/components/landing/buddy";
+import { Status, TEAM, useCycle } from "@/components/landing/team";
 import { GithubLink, GithubMark } from "@/components/landing/github";
 import { Logo } from "@/components/landing/logo";
 import { MotionRoot, Reveal } from "@/components/landing/motion";
@@ -21,11 +22,11 @@ const label = "text-[13px] font-medium tracking-wide";
 
 const features: [string, string][] = [
   ["Today inbox", "One queue of everything that needs you, across every project."],
-  ["Work board", "Queued, working, needs you, done. The crew's work as it moves."],
-  ["Shared memory", "Briefs, budget lines, vendors and feedback, versioned and cited by every agent."],
-  ["Decision cards", "Options, costs and a recommendation. Never a wall of text."],
+  ["Production board", "Briefs, quotes, cues and approvals as they move: queued, working, needs you, done."],
+  ["Shared memory", "Brief, venue notes, vendor terms and client feedback, cited by every agent."],
+  ["Decision cards", "Vendor options with costs and a recommendation. Approve, change or ask why."],
   ["Credit metering", "Every run is metered. You see what the crew costs, to the credit."],
-  ["Client-ready exports", "Recap PDF and budget XLSX, generated from the project's real state."],
+  ["Client-ready exports", "Recap PDF and budget XLSX, built from the event's real state."],
 ];
 const plans = [
   { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "Starter crew of 5 agents", "500 credits / month", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
@@ -51,8 +52,7 @@ function Nav() {
 }
 
 function Console({ look }: { look: Look }) {
-  const { ref, step, st, reduce } = useCycle(7);
-  const fills = FILLS[look];
+  const { ref, step, st } = useCycle(7);
   return (
     <div ref={ref} className="mx-card overflow-hidden text-left">
       <div className="flex items-center justify-between px-5 h-12 border-b mx-ln">
@@ -63,8 +63,8 @@ function Console({ look }: { look: Look }) {
         {TEAM.map((a, i) => {
           const s = st(i);
           return (
-            <li key={a.name} className="grid grid-cols-[52px_1fr_auto] lg:grid-cols-[52px_170px_1fr_90px] items-center gap-3 px-2 md:px-3 py-3 rounded-2xl hover:bg-[var(--mx-card2)] transition-colors">
-              <Agent shape={a.shape} fill={fills[i]} state={s} size={52} reduce={reduce} soft />
+            <li key={a.name} className="grid grid-cols-[60px_1fr_auto] lg:grid-cols-[60px_170px_1fr_90px] items-center gap-3 px-2 md:px-3 py-3 rounded-2xl hover:bg-[var(--mx-card2)] transition-colors">
+              <Buddy kind={a.kind} state={s} size={58} />
               <div className="min-w-0"><p className="text-[15px] font-medium truncate">{a.name}</p><p className="text-[13px] mx-dim truncate lg:hidden">{s === "working" ? a.task : a.role}</p></div>
               <div className="hidden lg:block">
                 <p className="text-[13px] mx-dim truncate mb-1.5">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
@@ -88,16 +88,15 @@ function Console({ look }: { look: Look }) {
 }
 
 function Team({ look }: { look: Look }) {
-  const { ref, st, reduce } = useCycle();
-  const fills = FILLS[look];
+  const { ref, st } = useCycle(3);
   return (
     <div ref={ref} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 [&>*]:min-w-0">
       {TEAM.map((a, i) => {
         const s = st(i);
         return (
           <m.div key={a.name} whileHover={{ y: -6 }} transition={{ duration: 0.25 }} className="mx-card p-4 flex flex-col">
-            <div className="grid place-items-center rounded-[calc(var(--mx-r)-10px)] py-6" style={{ background: `radial-gradient(circle at 50% 75%, color-mix(in srgb, ${fills[i]} 30%, transparent), transparent 72%), var(--mx-card2)` }}>
-              <Agent shape={a.shape} fill={fills[i]} state={s} size={88} reduce={reduce} soft />
+            <div className="grid place-items-center rounded-[calc(var(--mx-r)-10px)] pt-7 pb-4" style={{ background: "radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--mx-acc) 22%, transparent), transparent 70%), var(--mx-card2)" }}>
+              <Buddy kind={a.kind} state={s} size={96} />
             </div>
             <p className="mt-4 font-medium text-sm leading-tight">{a.name}</p>
             <p className="mx-dim text-xs mt-1">{a.role}</p>
@@ -135,11 +134,11 @@ export function ModernLanding({ look }: { look: Look }) {
         {/* hero */}
         <section className={`relative px-5 md:px-10 max-w-7xl mx-auto pt-14 md:pt-24 pb-16 md:pb-28 ${aurora ? "text-center" : "grid md:grid-cols-12 gap-10 items-center"}`}>
           <div className={aurora ? "" : "md:col-span-5"}>
-            <p className={`inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 ${label}`}><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> AI crews for event agencies</p>
+            <p className={`inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 ${label}`}><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> For event agencies and producers</p>
             <h1 className={`mt-6 font-semibold tracking-[-0.045em] leading-[1.02] ${aurora ? "text-5xl md:text-8xl" : "text-5xl md:text-7xl"}`}>
-              Run a team of <span className="mx-grad-text">digital employees.</span>
+              The digital crew behind <span className="mx-grad-text">every event.</span>
             </h1>
-            <p className={`mx-dim mt-6 text-lg leading-relaxed ${aurora ? "max-w-2xl mx-auto" : "max-w-lg"}`}>Brief in, decisions out. Add agents, group them into one project, and they draft, price and chase on their own. You only decide.</p>
+            <p className={`mx-dim mt-6 text-lg leading-relaxed ${aurora ? "max-w-2xl mx-auto" : "max-w-lg"}`}>Hand over the client brief. Your agents draft concepts, chase vendor quotes, build the run-of-show and write the client update. You make the calls, from load-in to show day.</p>
             <div className={`mt-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 ${aurora ? "justify-center" : ""}`}>
               <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium bg-[var(--mx-fg)] text-[var(--mx-bg)] hover:opacity-85 transition">Start a project <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
               <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 h-12 px-2 font-medium mx-dim hover:text-[var(--mx-fg)] transition"><GithubMark /> Star on GitHub</a>
@@ -148,19 +147,43 @@ export function ModernLanding({ look }: { look: Look }) {
           <Reveal delay={0.1} className={aurora ? "mt-14 md:mt-20 max-w-3xl mx-auto" : "md:col-span-7 md:scale-[1.04] origin-left"}><Console look={look} /></Reveal>
         </section>
 
+        <section className="px-5 md:px-10 max-w-7xl mx-auto -mt-4 pb-10 flex flex-wrap items-center gap-2 text-sm">
+          <span className="mx-dim mr-2">Built for</span>
+          {["Galas", "Product launches", "Conferences", "Weddings", "Brand activations", "Festivals"].map((t) => <span key={t} className="mx-card !shadow-none !rounded-full px-3.5 py-1.5 font-medium">{t}</span>)}
+        </section>
+
         {/* team */}
         <section id="team" className="relative px-5 md:px-10 max-w-7xl mx-auto py-16 md:py-24">
           <Reveal>
             <p className={`${label} mx-acc`}>Your digital team</p>
             <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.02] max-w-3xl">Add an agent. Group them. Let them work.</h2>
-            <p className="mx-dim mt-5 max-w-xl leading-relaxed">Each agent is a digital employee with one job and its own memory. Put them in a project and they coordinate, work through the night and bring you decisions.</p>
+            <p className="mx-dim mt-5 max-w-xl leading-relaxed">Each agent is a digital employee with one job: concepts, vendors, run-of-show, client updates. Put them on an event and they coordinate, work through the night and bring you decisions.</p>
           </Reveal>
           <div className="mt-10"><Team look={look} /></div>
         </section>
 
+        {/* run of show */}
+        <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16 md:pb-24">
+          <p className={`${label} mx-acc`}>Run-of-show</p>
+          <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.05] max-w-3xl">From load-in to strike, someone owns every cue.</h2>
+          <p className="mx-dim mt-5 max-w-xl leading-relaxed">The crew builds the show-day timeline from your brief, assigns every slot and flags the risks before the doors open.</p>
+          <div className="mt-10 mx-card p-4 md:p-6">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-3 [&>*]:min-w-0">
+              {[["08:00", "Load-in", "Dock slots confirmed with 3 vendors", "budget"], ["14:00", "Sound check", "AV rider matched to the venue spec", "show"], ["18:30", "Doors", "Guest list and VIP arrivals briefed", "comms"], ["20:00", "Show", "Cue sheet locked, 14 cues, 2 backups", "show"], ["23:30", "Strike", "Crew call and vendor sign-off", "boss"]].map(([t, n, d, k], i) => (
+                <div key={t} className="rounded-2xl bg-[var(--mx-card2)] p-4 relative">
+                  <div className="flex items-center justify-between"><span className="font-num text-sm font-semibold">{t}</span><span className={`size-2 rounded-full ${i < 2 ? "bg-[var(--mx-acc)]" : "bg-[var(--mx-line)]"}`} /></div>
+                  <p className="mt-3 font-semibold tracking-[-0.01em]">{n}</p>
+                  <p className="mx-dim text-[13px] mt-1 leading-snug min-h-[36px]">{d}</p>
+                  <p className="mt-3 text-[12px] mx-dim font-medium">Owner: {({ budget: "Budget & Vendors", show: "Run-of-Show", comms: "Client Comms", boss: "Boss" } as Record<string, string>)[k]}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* steps */}
         <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16 md:pb-24 grid md:grid-cols-3 gap-4 [&>*]:min-w-0">
-          {[["1", "Brief", "Paste the client brief. The crew reads it once and shares one memory."], ["2", "Crew", "Agents draft concepts, price vendors, build the run-of-show and the client update."], ["3", "Decide", "One inbox. Options with costs and a recommendation. You make the call."]].map(([n, t, d]) => (
+          {[["1", "Brief", "Drop in the client brief, venue notes and budget. Every agent reads it once and shares one memory."], ["2", "Crew", "Agents draft concepts, request vendor quotes, build the run-of-show and prepare the client update."], ["3", "Decide", "One inbox of decisions: vendor options with costs and a recommendation. You make the call."]].map(([n, t, d]) => (
             <Reveal key={n}><div className="mx-card p-7 h-full"><span className="grid place-items-center size-9 rounded-full text-sm font-semibold text-white" style={{ background: "var(--mx-grad)" }}>{n}</span><h3 className="mt-6 text-2xl font-semibold tracking-[-0.02em]">{t}</h3><p className="mx-dim mt-2 leading-relaxed">{d}</p></div></Reveal>
           ))}
         </section>
@@ -219,7 +242,7 @@ export function ModernLanding({ look }: { look: Look }) {
         {/* cta */}
         <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16">
           <div className="mx-card p-8 md:p-16 text-center relative overflow-hidden">
-            <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.05] max-w-3xl mx-auto">Your next event gets a crew, <span className="mx-grad-text">not a chatbot.</span></h2>
+            <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.05] max-w-3xl mx-auto">Your next show gets a crew, <span className="mx-grad-text">not a chatbot.</span></h2>
             <p className="mx-dim mt-5 max-w-xl mx-auto">Free for your first event: a starter crew of 5 agents, 500 credits a month, Today inbox, work board and shared memory.</p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start free <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>

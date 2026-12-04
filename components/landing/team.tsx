@@ -7,12 +7,12 @@ import { Plus } from "lucide-react";
 type Shape = "circle" | "square" | "tri" | "cloud" | "hex";
 type State = "queued" | "working" | "done";
 
-export const TEAM: { name: string; role: string; shape: Shape; fill: string; task: string }[] = [
-  { name: "Creative Director", role: "Concepts and mood", shape: "circle", fill: "var(--ed-acc)", task: "Drafting 2 concept directions" },
-  { name: "Budget & Vendors", role: "Quotes and costs", shape: "square", fill: "var(--ed-ink)", task: "Requesting 3 AV quotes" },
-  { name: "Run-of-Show", role: "Timeline and cues", shape: "tri", fill: "#d9a441", task: "Building the 14 Dec timeline" },
-  { name: "Client Comms", role: "Updates and chasing", shape: "cloud", fill: "#8f6b55", task: "Writing the client update" },
-  { name: "Boss", role: "Reviews and escalates", shape: "hex", fill: "#4a4540", task: "Reviewing the plan" },
+export const TEAM: { name: string; role: string; shape: Shape; fill: string; task: string; kind: "creative" | "budget" | "show" | "comms" | "boss" }[] = [
+  { name: "Creative Director", role: "Concepts, moodboards, decks", shape: "circle", fill: "var(--ed-acc)", task: "Drafting 2 concept directions", kind: "creative" },
+  { name: "Budget & Vendors", role: "Quotes, riders, cost lines", shape: "square", fill: "var(--ed-ink)", task: "Requesting 3 AV quotes", kind: "budget" },
+  { name: "Run-of-Show", role: "Timeline, cues, load-in", shape: "tri", fill: "#d9a441", task: "Building the load-in to show-day timeline", kind: "show" },
+  { name: "Client Comms", role: "Updates, approvals, chasing", shape: "cloud", fill: "#8f6b55", task: "Writing the client update", kind: "comms" },
+  { name: "Boss", role: "Reviews, risks, escalations", shape: "hex", fill: "#4a4540", task: "Checking the plan against the brief", kind: "boss" },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
