@@ -11,7 +11,7 @@ const plans = [["Studio", 4900, "cuedelta_studio_monthly"], ["Agency", 14900, "c
 for (const [name, cents, lookup] of plans) {
   const found = await api("GET", "/prices", { "lookup_keys[]": lookup, active: "true" });
   if (found.data.length) { console.log(`${name}: exists ${found.data[0].id}`); continue; }
-  const product = await api("POST", "/products", { name: `Cuedelta ${name}` });
+  const product = await api("POST", "/products", { name: `Cuedelta ${name}`, tax_code: "txcd_10103001" });
   const price = await api("POST", "/prices", { product: product.id, unit_amount: String(cents), currency: "usd", "recurring[interval]": "month", lookup_key: lookup });
   console.log(`${name}: created ${price.id}`);
 }
