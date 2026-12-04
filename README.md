@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://crew.sofiane-agent.workers.dev"><b>Live demo</b></a> &nbsp;·&nbsp;
+  <a href="https://cuedelta.sofiane-agent.workers.dev"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#self-hosting-and-your-own-keys">Self-host</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a>
