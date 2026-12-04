@@ -1,4 +1,5 @@
 import { getSessionContext } from "@/lib/supabase/server";
+import { buildLedgerLines } from "@/lib/ledger-view";
 
 export default async function CreditsPage() {
   const { supabase, member } = await getSessionContext();
@@ -14,26 +15,36 @@ export default async function CreditsPage() {
     .maybeSingle();
   const { data: ledger } = await supabase
     .from("credit_ledger")
-    .select("id, kind, amount, balance_after, note, created_at")
+    .select("id, kind, amount, balance_after, note, created_at, run_id")
     .eq("agency_id", member.agency_id)
     .order("id", { ascending: false })
-    .limit(50);
+    .limit(200);
   const [{ data: projects }, { data: runs }] = await Promise.all([
     supabase.from("projects").select("id, name, credit_cap").eq("agency_id", member.agency_id).order("created_at", { ascending: false }),
-    supabase.from("runs").select("project_id, credits_charged").eq("agency_id", member.agency_id),
+    supabase.from("runs").select("id, project_id, agent_id, credits_charged, created_at").eq("agency_id", member.agency_id),
   ]);
   const usedByProject = new Map<string, number>();
   for (const r of runs ?? []) {
     usedByProject.set(r.project_id, (usedByProject.get(r.project_id) ?? 0) + Number(r.credits_charged ?? 0));
   }
 
+  const { data: agentRows } = await supabase.from("agents").select("id, name").eq("agency_id", member.agency_id);
+  const agentName = new Map((agentRows ?? []).map((a) => [a.id, a.name as string]));
+  const projName = new Map((projects ?? []).map((p) => [p.id, p.name as string]));
+  const runInfo = new Map((runs ?? []).map((r) => [r.id as string, { agent: agentName.get(r.agent_id) ?? "Agent run", project: projName.get(r.project_id) ?? "" }]));
+  const { lines, held } = buildLedgerLines((ledger ?? []) as never, (id) => runInfo.get(id));
+  const real = Number(balance?.balance ?? 0) + held; // balance shown never includes the temporary hold
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const usedMonth = (runs ?? []).filter((r) => (r.created_at ?? "") >= monthStart).reduce((s, r) => s + Number(r.credits_charged ?? 0), 0);
+
   return (
     <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
       <h1 className="font-title text-4xl mb-1">Credits</h1>
-      <p className="text-dim text-sm mb-8">Every model call is metered. The ledger is append-only.</p>
+      <p className="text-dim text-sm mb-8">You are charged only what each run really costs. 1 cr is roughly one short agent reply.</p>
       <div className="panel p-6 mb-8">
         <p className="text-xs text-faint mb-1">Balance</p>
-        <p className="font-num text-4xl">{Number(balance?.balance ?? 0).toFixed(2)}</p>
+        <p className="font-num text-4xl">{real.toFixed(2)}</p>
+        <p className="text-xs text-dim mt-2">{usedMonth.toFixed(2)} cr used this month{held > 0 && <> · {held.toFixed(0)} cr set aside while agents are working (returned when they finish, you pay the real cost)</>}</p>
       </div>
       {(projects ?? []).length > 0 && (
         <>
@@ -70,18 +81,23 @@ export default async function CreditsPage() {
       )}
       <h2 className="text-sm font-medium mb-3">Ledger</h2>
       <ul className="panel divide-y divide-[var(--border)]">
-        {(ledger ?? []).map((l) => (
-          <li key={l.id} className="flex items-center justify-between px-4 py-3 text-sm">
-            <div>
-              <span className="capitalize">{l.kind}</span>
-              {l.note && <span className="text-faint text-xs ml-2">{l.note}</span>}
+        {lines.slice(0, 50).map((l) => (
+          <li key={l.key} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+            <div className="min-w-0">
+              <span>{l.label}</span>
+              {l.detail && <span className="text-faint text-xs ml-2">{l.detail}</span>}
+              <div className="text-[11px] text-faint">{new Date(l.when).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
             </div>
-            <span className={`font-num ${Number(l.amount) < 0 ? "text-[var(--danger)]" : "text-[var(--ok)]"}`}>
-              {Number(l.amount) > 0 ? "+" : ""}{Number(l.amount).toFixed(2)}
-            </span>
+            {l.pending ? (
+              <span className="text-xs text-faint whitespace-nowrap">in progress</span>
+            ) : (
+              <span className={`font-num whitespace-nowrap ${l.amount < 0 ? "text-[var(--danger)]" : "text-[var(--ok)]"}`}>
+                {l.amount > 0 ? "+" : ""}{l.amount.toFixed(2)}
+              </span>
+            )}
           </li>
         ))}
-        {(ledger ?? []).length === 0 && <li className="px-4 py-6 text-sm text-faint">No credit activity yet.</li>}
+        {lines.length === 0 && <li className="px-4 py-6 text-sm text-faint">No credit activity yet.</li>}
       </ul>
     </div>
   );
