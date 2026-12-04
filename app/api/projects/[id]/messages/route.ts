@@ -20,25 +20,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const targetAgentId = body.agentId ? String(body.agentId) : null;
   if (!text) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
 
-  // simple throttle: 20 room messages per member per minute
-  const { count } = await supabase
-    .from("events")
-    .select("id", { count: "exact", head: true })
-    .eq("project_id", projectId)
-    .eq("kind", "message")
-    .eq("author_member", member.id)
-    .gt("created_at", new Date(Date.now() - 60_000).toISOString());
+  // throttle (20 room messages per member per minute), project membership and the agent list: one parallel round trip
+  const admin = getAdminSupabase();
+  const [{ count }, { data: pm }, { data: agents }] = await Promise.all([
+    supabase
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", projectId)
+      .eq("kind", "message")
+      .eq("author_member", member.id)
+      .gt("created_at", new Date(Date.now() - 60_000).toISOString()),
+    supabase.from("project_members").select("department").eq("project_id", projectId).eq("member_id", member.id).maybeSingle(),
+    admin.from("agents").select("id, name, department").eq("project_id", projectId),
+  ]);
   if ((count ?? 0) >= 20) {
     return NextResponse.json({ error: "Slow down - 20 messages per minute max." }, { status: 429 });
   }
-
-  // membership in this project (managers see all)
-  const { data: pm } = await supabase
-    .from("project_members")
-    .select("department")
-    .eq("project_id", projectId)
-    .eq("member_id", member.id)
-    .maybeSingle();
   if (!pm && member.role !== "manager") {
     return NextResponse.json({ error: "You are not in this project" }, { status: 403 });
   }
@@ -61,12 +58,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (eErr || !event) return NextResponse.json({ error: eErr?.message ?? "post failed" }, { status: 500 });
 
   // decide which agents wake up
-  const admin = getAdminSupabase();
-  const { data: agents } = await admin
-    .from("agents")
-    .select("id, name, department")
-    .eq("project_id", projectId);
-
   const wake = new Set<string>();
   if (targetAgentId) wake.add(targetAgentId);
   for (const a of agents ?? []) {
