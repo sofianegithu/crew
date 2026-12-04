@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AuthFrame, Field } from "@/components/landing/auth-card";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
 export const dynamic = "force-dynamic";
@@ -30,33 +31,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-dvh flex items-center justify-center px-6">
-      <div className="panel w-full max-w-sm p-8">
-        <h1 className="font-title text-3xl mb-1">Welcome back</h1>
-        <p className="text-dim text-sm mb-6">Log in to your agency workspace.</p>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-xs text-dim mb-1">Email</label>
-            <input id="email" type="email" required autoComplete="email" value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-xs text-dim mb-1">Password</label>
-            <input id="password" type="password" required autoComplete="current-password" value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-          </div>
-          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-          <button type="submit" disabled={busy}
-            className="w-full py-2.5 rounded-lg bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50">
-            {busy ? "Logging in..." : "Log in"}
-          </button>
-        </form>
-        <p className="mt-6 text-xs text-faint text-center">
-          New agency? <Link href="/signup" className="text-[var(--accent)]">Create your workspace</Link>
-        </p>
-      </div>
-    </main>
+    <AuthFrame title="Welcome back" sub="Your crew kept working. Log in to see what needs you.">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field id="email" label="Email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field id="password" label="Password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p role="alert" className="mx-err">{error}</p>}
+        <button type="submit" disabled={busy} className="mx-btn">{busy ? "Logging in..." : "Log in"}</button>
+      </form>
+      <p className="mt-6 text-sm mx-dim text-center">
+        New agency? <Link href="/signup" className="mx-acc font-medium">Create your workspace</Link>
+      </p>
+    </AuthFrame>
   );
 }
