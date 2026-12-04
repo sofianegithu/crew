@@ -6,7 +6,7 @@ import { Sun, LayoutGrid, Wallet, Users, LogOut, Settings } from "lucide-react";
 import { Logo } from "@/components/landing/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-export function AppShell({ agencyName, role, children }: { agencyName: string; role: string; children: React.ReactNode }) {
+export function AppShell({ agencyName, role, isOwner = false, children }: { agencyName: string; role: string; isOwner?: boolean; children: React.ReactNode }) {
   const path = usePathname() ?? "/app";
   const items = [
     { href: "/app", label: "Today", Icon: Sun, show: true },
@@ -14,6 +14,7 @@ export function AppShell({ agencyName, role, children }: { agencyName: string; r
     { href: "/app/credits", label: "Credits", Icon: Wallet, show: role === "manager" },
     { href: "/app/team", label: "Team", Icon: Users, show: true },
     { href: "/app/settings", label: "Settings", Icon: Settings, show: true },
+    { href: "/admin", label: "Owner dashboard", Icon: Settings, show: isOwner },
   ].filter((i) => i.show);
   const active = (h: string) => (h === "/app" ? path === "/app" : path.startsWith(h));
 
