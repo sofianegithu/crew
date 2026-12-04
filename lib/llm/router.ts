@@ -5,6 +5,7 @@ import { CFAI_FREE_HEADROOM, CFAI_FREE_NEURONS_DAILY } from "@/lib/guards";
 const SELECT = "id, provider, model_id, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup";
 const CFAI_70B = "cfai:@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const DEEPSEEK = "deepseek:deepseek-flash";
+const NVIDIA = "nvidia:nemotron-3-ultra-550b-a55b";
 
 /**
  * Ordered list of models to try for an agency, by plan.
@@ -13,7 +14,7 @@ const DEEPSEEK = "deepseek:deepseek-flash";
  * Providers without a configured key are skipped. Never returns retired models (registry active=false).
  */
 export async function modelsForPlan(admin: SupabaseClient, plan: string | null | undefined, preferred: RegistryModel): Promise<RegistryModel[]> {
-  const { data } = await admin.from("model_registry").select(SELECT).eq("active", true).in("id", [CFAI_70B, DEEPSEEK]);
+  const { data } = await admin.from("model_registry").select(SELECT).eq("active", true).in("id", [CFAI_70B, DEEPSEEK, NVIDIA]);
   const byId = new Map((data ?? []).map((m) => [m.id as string, m as RegistryModel]));
   const cf = byId.get(CFAI_70B);
   const ds = process.env.DEEPSEEK_API_KEY ? byId.get(DEEPSEEK) : undefined;
@@ -26,6 +27,8 @@ export async function modelsForPlan(admin: SupabaseClient, plan: string | null |
   } else {
     order = [ds, cf];
   }
+  // Free plan only, off by default: NVIDIA trial endpoint is slow (about 7/10 valid replies) and not for production terms.
+  if ((!plan || plan === "pilot") && process.env.ENABLE_NVIDIA_FALLBACK === "1" && process.env.NVIDIA_API_KEY) order.push(byId.get(NVIDIA));
   const list = order.filter((m): m is RegistryModel => !!m);
   // Custom agents pinned to another active model keep it as the last resort.
   if (!list.find((m) => m.id === preferred.id) && preferred.provider !== "cfai") list.push(preferred);

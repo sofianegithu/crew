@@ -108,12 +108,30 @@ async function callDeepSeek(model: RegistryModel, messages: ChatMessage[]): Prom
   return { text, tokensIn, tokensOut, costUsd };
 }
 
+/** NVIDIA NIM (OpenAI-compatible). Free/trial endpoint: best-effort overflow only, behind ENABLE_NVIDIA_FALLBACK. */
+async function callNvidia(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
+  const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.NVIDIA_API_KEY!}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: model.model_id, messages, max_tokens: 3000 }),
+    signal: AbortSignal.timeout(55000),
+  });
+  if (!res.ok) throw new Error(`NVIDIA ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const j = await res.json();
+  const text: string = j?.choices?.[0]?.message?.content ?? "";
+  const tokensIn: number = j?.usage?.prompt_tokens ?? 0;
+  const tokensOut: number = j?.usage?.completion_tokens ?? 0;
+  return { text, tokensIn, tokensOut, costUsd: 0 };
+}
+
 export async function callModel(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
   switch (model.provider) {
     case "cfai":
       return callCloudflareAI(model, messages);
     case "deepseek":
       return callDeepSeek(model, messages);
+    case "nvidia":
+      return callNvidia(model, messages);
     case "openrouter":
       return callOpenRouter(model, messages);
     default:

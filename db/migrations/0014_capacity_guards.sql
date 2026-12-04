@@ -53,3 +53,8 @@ create table if not exists public.signup_log (
 create index if not exists signup_log_ip_idx on public.signup_log(ip_hash, created_at desc);
 alter table public.signup_log enable row level security;
 -- no policies: service role only
+
+-- Optional last-resort fallback for the Free plan (off unless ENABLE_NVIDIA_FALLBACK=1 and NVIDIA_API_KEY are set).
+insert into public.model_registry (id, provider, model_id, label, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup, active)
+values ('nvidia:nemotron-3-ultra-550b-a55b', 'nvidia', 'nvidia/nemotron-3-ultra-550b-a55b', 'Standard', 'economy', 0, 0, 4, true)
+on conflict (id) do nothing;
