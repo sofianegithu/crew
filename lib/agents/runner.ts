@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { fetchChannelContext } from "@/lib/connectors/context";
 import { limitsFor } from "@/lib/guards";
+import { isSelfHosted } from "@/lib/deployment";
+import { IDENTITY_RULE, sanitizeDeep, sanitizeIdentity } from "./identity-guard";
 import { modelsForPlan, freeCapacityFull } from "@/lib/llm/router";
 import { callModel, creditsFor, estimateCredits, type ChatMessage, type RegistryModel } from "@/lib/llm/adapter";
 
@@ -197,7 +199,7 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
   try {
     const ctx = await buildContext(admin, projectId);
     const messages: ChatMessage[] = [
-      { role: "system", content: `${agent.instructions}\n\nYou are "${agent.name}" (${agent.department}) on project "${project?.name ?? ""}".\n\n${REPLY_FORMAT}` },
+      { role: "system", content: `${agent.instructions}\n\nYou are "${agent.name}" (${agent.department}) on project "${project?.name ?? ""}".\n\n${REPLY_FORMAT}${isSelfHosted() ? "" : `\n\n${IDENTITY_RULE}`}` },
       { role: "user", content: renderContext(ctx) },
     ];
     // Try the plan's models in order; the first that answers wins.
@@ -243,6 +245,8 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
         : rawText.slice(0, 4000);
       parsed = { reply, memory_writes: [], citations: [], mentions: [], blocks: [] };
     }
+
+    if (!isSelfHosted()) parsed = sanitizeDeep(parsed);
 
     // memory writes through defined tools only; same type+title updates in place
     const usedIds: string[] = [];
@@ -296,7 +300,7 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
         agency_id: agent.agency_id, project_id: projectId, kind: "agent_output",
         author_agent: agentId, department: agent.department, body: parsed.reply,
         citations, mentions: parsed.mentions,
-        model_id: usedModel.id, credits,
+        model_id: isSelfHosted() ? usedModel.id : null, credits,
         blocks: parsed.blocks.length ? parsed.blocks : null,
       })
       .select("id")
@@ -350,6 +354,6 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
 
 async function postSystem(admin: SupabaseClient, agent: { agency_id: string; project_id: string; department: string }, body: string) {
   await admin.from("events").insert({
-    agency_id: agent.agency_id, project_id: agent.project_id, kind: "system", department: agent.department, body,
+    agency_id: agent.agency_id, project_id: agent.project_id, kind: "system", department: agent.department, body: isSelfHosted() ? body : sanitizeIdentity(body),
   });
 }

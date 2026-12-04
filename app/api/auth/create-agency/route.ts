@@ -66,7 +66,8 @@ export async function POST(req: Request) {
   if ((recent ?? 0) >= MAX_NEW_AGENCIES_PER_IP_PER_DAY) {
     return NextResponse.json({ error: "Too many new workspaces from this network today. Try again tomorrow." }, { status: 429 });
   }
-  await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null });
+  const source = /(?:^|;\s*)cd_src=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1];
+  await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null, source: source ? decodeURIComponent(source).slice(0, 60) : "direct" });
 
   const { data: agency, error: aErr } = await admin
     .from("agencies")
