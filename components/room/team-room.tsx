@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
 import { usePresence } from "./use-presence";
+import { AgentAvatar, WorkingDots } from "./agent-avatar";
 import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle } from "lucide-react";
 import { safeBlocks, type Block } from "@/lib/blocks";
 
@@ -43,8 +44,25 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const [announce, setAnnounce] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const { running } = usePresence(projectId);
+  const { running: polled } = usePresence(projectId, 2500);
+  // Agents we just sent work to: shown as working immediately, cleared when they reply or after 2 minutes.
+  const [pending, setPending] = useState<Record<string, number>>({});
+  const running = useMemo(() => [...new Set([...polled, ...Object.keys(pending)])], [polled, pending]);
   const thinkingAgents = agents.filter((a) => running.includes(a.id));
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("room:pending", { detail: Object.keys(pending) }));
+  }, [pending]);
+  useEffect(() => {
+    if (!Object.keys(pending).length) return;
+    const t = setInterval(() => setPending((p) => Object.fromEntries(Object.entries(p).filter(([, at]) => Date.now() - at < 120000))), 5000);
+    return () => clearInterval(t);
+  }, [pending]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!thinkingAgents.length) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [thinkingAgents.length]);
 
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
 
@@ -58,6 +76,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         (payload) => {
           const row = payload.new as RoomEvent;
           setEvents((prev) => (prev.some((e) => e.id === row.id) ? prev : [...prev, row]));
+          if (row.author_agent) setPending((p) => { if (!(row.author_agent! in p)) return p; const n = { ...p }; delete n[row.author_agent!]; return n; });
           if (row.kind === "agent_output") {
             const a = agentById.get(row.author_agent ?? "");
             setAnnounce(`${a?.name ?? "An agent"} posted an update`);
@@ -81,6 +100,8 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
           setEvents((prev) => {
             const seen = new Set(prev.map((e) => e.id));
             const fresh = j.events!.filter((e) => !seen.has(e.id));
+            const replied = fresh.map((e) => e.author_agent).filter(Boolean) as string[];
+            if (replied.length) setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !replied.includes(id))));
             return fresh.length ? [...prev, ...fresh] : prev;
           });
         }
@@ -100,14 +121,23 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     if (!text || sending) return;
     setSending(true);
     if (override === undefined) setDraft("");
+    // Who will pick this up: the addressed agent, or @mentioned departments/names.
+    const lower = text.toLowerCase();
+    const targets = addressTo
+      ? [addressTo]
+      : agents.filter((a) => lower.includes(`@${a.department}`) || lower.includes(`@${a.name.toLowerCase().split(" ")[0]}`)).map((a) => a.id);
+    if (targets.length) setPending((p) => ({ ...p, ...Object.fromEntries(targets.map((id) => [id, Date.now()])) }));
     const res = await fetch(`/api/projects/${projectId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: text, ...(addressTo ? { agentId: addressTo } : {}) }),
     });
-    if (!res.ok && override === undefined) setDraft(text);
+    if (!res.ok) {
+      setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !targets.includes(id))));
+      if (override === undefined) setDraft(text);
+    }
     setSending(false);
-  }, [draft, sending, projectId, addressTo]);
+  }, [draft, sending, projectId, addressTo, agents]);
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -128,30 +158,14 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             onAnswer={canPost ? (text) => send(text) : undefined} />
         ))}
         {thinkingAgents.map((a) => {
-          const meta = DEPARTMENT_META[a.department] ?? DEPARTMENT_META.custom;
-          const showDept = meta.label.toLowerCase() !== a.name.toLowerCase();
+          const since = pending[a.id];
+          const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
           return (
-            <article key={`thinking-${a.id}`} className="flex gap-3" style={{ ["--dept-color" as string]: meta.hue }}
-              aria-label={`${a.name} is thinking`}>
-              <span
-                className="w-8 h-8 rounded-full ring-thinking shrink-0 flex items-center justify-center text-[11px] font-medium bg-[var(--panel-raised)]"
-                style={{ color: meta.hue }}
-                aria-hidden
-              >
-                {a.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-              </span>
-              <div className="min-w-0 flex-1">
-                <header className="flex items-baseline gap-2">
-                  <span className="text-sm font-medium">{a.name}</span>
-                  {showDept && (
-                    <span className="text-[10px] uppercase tracking-wide" style={{ color: meta.hue }}>{meta.label}</span>
-                  )}
-                </header>
-                <div className="mt-2.5 flex items-center gap-1.5" aria-hidden>
-                  <span className="typing-dot" />
-                  <span className="typing-dot" style={{ animationDelay: "150ms" }} />
-                  <span className="typing-dot" style={{ animationDelay: "300ms" }} />
-                </div>
+            <article key={`thinking-${a.id}`} className="flex gap-3 items-end" aria-label={`${a.name} is working`}>
+              <AgentAvatar name={a.name} department={a.department} working size={44} />
+              <div className="panel rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-3" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }}>
+                <WorkingDots />
+                <span className="text-sm text-dim">{a.name} is working{secs !== null && secs >= 3 ? ` · ${secs}s` : "…"}</span>
               </div>
             </article>
           );
@@ -204,8 +218,8 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
               />
             </div>
             <button type="submit" disabled={sending || !draft.trim()} aria-label="Send"
-              className="p-2.5 rounded-xl bg-[var(--accent)] text-white disabled:opacity-40 transition">
-              <SendHorizonal size={16} />
+              className="p-2.5 rounded-xl bg-[var(--accent)] text-white disabled:opacity-40 transition active:scale-95">
+              {sending ? <span className="block size-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <SendHorizonal size={16} />}
             </button>
           </div>
         </form>
@@ -241,15 +255,13 @@ function RoomEventRow({
   const showDept = isAgent && meta.label.toLowerCase() !== (agent?.name ?? "").toLowerCase();
   return (
     <article className="flex gap-3" style={{ ["--dept-color" as string]: meta.hue }}>
-      <span
-        className="w-8 h-8 rounded-full ring-idle shrink-0 flex items-center justify-center text-[11px] font-medium bg-[var(--panel-raised)]"
-        style={{ color: meta.hue }}
-        aria-hidden
-      >
-        {isAgent
-          ? (agent?.name ?? "?").split(" ").map((w) => w[0]).slice(0, 2).join("")
-          : (authorName ?? "?").slice(0, 2).toUpperCase()}
-      </span>
+      {isAgent ? (
+        <AgentAvatar name={agent?.name ?? "Agent"} department={event.department ?? "custom"} size={44} />
+      ) : (
+        <span className="w-10 h-10 mt-0.5 rounded-full shrink-0 flex items-center justify-center text-[11px] font-medium bg-[var(--panel-raised)] text-dim" aria-hidden>
+          {(authorName ?? "?").slice(0, 2).toUpperCase()}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <header className="flex items-baseline gap-2 flex-wrap">
           <span className="text-sm font-medium">{isAgent ? agent?.name ?? "Agent" : authorName}</span>
@@ -263,7 +275,7 @@ function RoomEventRow({
             </span>
           )}
         </header>
-        <p className="text-sm mt-1 whitespace-pre-wrap break-words">{event.body}</p>
+        <p className={`text-sm mt-1.5 whitespace-pre-wrap break-words leading-relaxed ${isAgent ? "" : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2"}`}>{event.body}</p>
         {blocks.map((b, i) => (
           <BlockCard key={i} block={b} onAnswer={onAnswer} />
         ))}
