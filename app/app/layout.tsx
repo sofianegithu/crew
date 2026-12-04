@@ -23,5 +23,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const { data: agency } = await supabase.from("agencies").select("name").eq("id", member.agency_id).single();
 
-  return <AppShell agencyName={agency?.name ?? "Agency"} role={member.role}>{children}</AppShell>;
+  return <AppShell agencyName={agency?.name ?? "Agency"} role={member.role} isOwner={(process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes((user.email ?? "").toLowerCase())}>{children}</AppShell>;
 }
