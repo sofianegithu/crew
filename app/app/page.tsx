@@ -60,10 +60,11 @@ export default async function TodayPage() {
   }));
 
   const done: DoneItem[] = [
-    ...(decidedCards ?? []).map((c) => ({ id: `c-${c.id}`, text: `You ${c.status}: "${c.title}"`, at: c.decided_at ?? "" })),
+    ...(decidedCards ?? []).map((c) => ({ id: `c-${c.id}`, text: `You ${c.status}: "${c.title}"`, sub: undefined, at: c.decided_at ?? "" })),
     ...(doneRuns ?? []).map((r) => ({
       id: `r-${r.id}`,
-      text: `${(r.agents as unknown as { name: string } | null)?.name ?? "An agent"} finished a run in ${projectName.get(r.project_id) ?? "a project"}`,
+      text: `${(r.agents as unknown as { name: string } | null)?.name ?? "An agent"} finished a run`,
+      sub: projectName.get(r.project_id) ?? "A project",
       at: r.finished_at ?? "",
     })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);

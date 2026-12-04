@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sun, LayoutGrid, Coins, Users, LogOut, Settings } from "lucide-react";
+import { Sun, LayoutGrid, Wallet, Users, LogOut, Settings } from "lucide-react";
 import { Logo } from "@/components/landing/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -11,7 +11,7 @@ export function AppShell({ agencyName, role, children }: { agencyName: string; r
   const items = [
     { href: "/app", label: "Today", Icon: Sun, show: true },
     { href: "/app/projects", label: "Projects", Icon: LayoutGrid, show: true },
-    { href: "/app/credits", label: "Credits", Icon: Coins, show: role === "manager" },
+    { href: "/app/credits", label: "Credits", Icon: Wallet, show: role === "manager" },
     { href: "/app/team", label: "Team", Icon: Users, show: true },
     { href: "/app/settings", label: "Settings", Icon: Settings, show: true },
   ].filter((i) => i.show);
@@ -38,7 +38,7 @@ export function AppShell({ agencyName, role, children }: { agencyName: string; r
               <button className="p-2 rounded-lg hairline mx-dim hover:bg-[var(--mx-card2)] transition" aria-label="Log out"><LogOut size={16} /></button>
             </form>
           </div>
-          <span className="text-[12px] font-medium capitalize px-2.5 py-1 rounded-full hairline mx-dim">{role}</span>
+          <span className="text-[12px] font-medium capitalize px-2.5 py-1 rounded-full hairline mx-dim">Role: {role}</span>
         </div>
       </aside>
 
@@ -57,7 +57,7 @@ export function AppShell({ agencyName, role, children }: { agencyName: string; r
         <ul className="flex justify-around">
           {items.map(({ href, label, Icon }) => (
             <li key={href}>
-              <Link href={href} data-active={active(href)} className="flex flex-col items-center gap-1 px-3 py-2.5 text-[12px] font-medium mx-dim data-[active=true]:text-[var(--mx-fg)] [&[data-active=true]_svg]:text-[var(--mx-acc)]"><Icon size={20} />{label}</Link>
+              <Link href={href} data-active={active(href)} className="flex flex-col items-center gap-1 px-3 py-2.5 text-[12px] font-medium mx-dim data-[active=true]:text-[var(--mx-acc-text)] data-[active=true]:font-semibold"><Icon size={20} />{label}</Link>
             </li>
           ))}
         </ul>

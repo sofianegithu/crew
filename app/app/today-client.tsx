@@ -41,6 +41,7 @@ export interface WorkingItem {
 export interface DoneItem {
   id: string;
   text: string;
+  sub?: string;
   at: string;
 }
 
@@ -89,7 +90,7 @@ export function CommandBar({ projects, bossByProject }: { projects: { id: string
           aria-label="Give the crew an outcome"
         />
         <button onClick={dispatch} disabled={state === "sending" || !text.trim()}
-          className="flex items-center gap-1.5 px-5 min-h-11 rounded-full bg-[var(--mx-fg)] text-[var(--mx-bg)] text-sm font-semibold disabled:opacity-40 transition hover:opacity-85">
+          className="flex items-center gap-1.5 px-5 min-h-11 rounded-full text-sm font-semibold transition bg-[var(--mx-acc)] text-white hover:opacity-90 disabled:bg-[color-mix(in_srgb,var(--mx-acc)_16%,transparent)] disabled:text-[var(--mx-acc-text)]">
           <Send size={14} /> Dispatch
         </button>
       </div>
@@ -127,13 +128,13 @@ export function NeedsYou({ cards: initial, isManager }: { cards: TodayCard[]; is
           <article key={c.id} className={`mx-card p-5 md:p-6 grid grid-cols-[56px_1fr] gap-4 ${c.severity === "high" ? "!border-[var(--danger)]" : ""}`}>
             <div className="pt-0.5"><Buddy kind={DEPT_KIND[c.department ?? ""] ?? "creative"} state="queued" size={56} /></div>
             <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[13px] mx-dim mb-2 flex-wrap">
+            <div className="flex items-center gap-2 text-[13px] mx-dim mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-full font-semibold text-[var(--mx-acc)] bg-[color-mix(in_srgb,var(--mx-acc)_14%,transparent)]">{KIND_LABEL[c.kind] ?? c.kind}</span>
               <Link href={`/app/projects/${c.project_id}`} className="hover:underline">{c.project_name}</Link>
               <span suppressHydrationWarning>{new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
             <h3 className="font-semibold text-[17px] tracking-[-0.02em]">{c.title}</h3>
-            {c.body && <p className="text-[15px] mx-dim mt-1.5 leading-relaxed">{c.body}</p>}
+            {c.body && <p className="text-[15px] mx-dim mt-1 leading-snug">{c.body}</p>}
             {opts.length > 0 && (
               <div className="mt-3 space-y-2">
                 {opts.map((o, i) => (
@@ -147,7 +148,7 @@ export function NeedsYou({ cards: initial, isManager }: { cards: TodayCard[]; is
                       </p>
                       {(optSub(o) || o.detail) && <p className="text-[13px] mx-dim mt-0.5">{optSub(o) || o.detail}</p>}
                     </div>
-                    <span className="font-num text-[13px] mx-dim shrink-0">{[o.cost, o.time].filter(Boolean).join(" / ")}</span>
+                    <span className="tnum text-[13px] mx-dim shrink-0">{[o.cost, o.time].filter(Boolean).join(" / ")}</span>
                   </div>
                 ))}
               </div>
@@ -155,7 +156,7 @@ export function NeedsYou({ cards: initial, isManager }: { cards: TodayCard[]; is
             {isManager && (
               <div className="flex items-center gap-2 mt-4 flex-wrap">
                 {opts.length > 0 || c.kind === "risk" ? (
-                  <button onClick={() => decide(c.id, "accept")} className="px-5 min-h-10 rounded-full bg-[var(--mx-acc)] text-white text-sm font-semibold hover:opacity-90 transition">
+                  <button onClick={() => decide(c.id, "accept")} className={c.kind === "risk" ? "px-5 min-h-10 rounded-full border border-[var(--mx-fg)] text-[var(--mx-fg)] text-sm font-semibold hover:bg-[var(--mx-card2)] transition" : "px-5 min-h-10 rounded-full bg-[var(--mx-acc)] text-white text-sm font-semibold hover:opacity-90 transition"}>
                     {c.kind === "risk" ? "Acknowledge" : "Accept"}
                   </button>
                 ) : (
@@ -183,16 +184,13 @@ export function WorkingNow({ items }: { items: WorkingItem[] }) {
     return <p className="text-[15px] mx-dim px-1">No agents running right now. Dispatch an outcome above to put the crew to work.</p>;
   }
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-2.5">
       {items.map((w) => (
-        <li key={w.id} className={`mx-card !shadow-none flex items-center gap-4 px-4 py-3 ${w.status === "running" ? "mx-live" : ""}`}>
-          <Buddy kind={kindFor(w.agent_name)} state={w.status === "running" ? "working" : "queued"} size={52} />
-          <span className="min-w-0 flex-1">
-            <Link href={`/app/projects/${w.project_id}`} className="hover:underline"><b className="font-semibold">{w.agent_name}</b></Link>
-            <span className="mx-dim text-[15px]"> {w.status === "running" ? "is working" : "is queued"}</span>
-            <span className="block text-[13px] mx-dim truncate">{w.project_name}</span>
-          </span>
-          <span className="text-[13px] mx-dim font-num shrink-0" suppressHydrationWarning>
+        <li key={w.id} title={w.project_name} className={`mx-card !shadow-none flex items-center gap-3 pl-3 pr-4 py-2.5 ${w.status === "running" ? "mx-live" : ""}`}>
+          <Buddy kind={kindFor(w.agent_name)} state={w.status === "running" ? "working" : "queued"} size={44} />
+          <Link href={`/app/projects/${w.project_id}`} className="min-w-0 flex-1 truncate font-semibold hover:underline">{w.agent_name}</Link>
+          <span className={`mx-chip ${w.status === "running" ? "mx-chip-live" : ""}`}>{w.status === "running" ? "Working" : "Queued"}</span>
+          <span className="text-[13px] mx-dim tnum shrink-0" suppressHydrationWarning>
             {new Date(w.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </span>
         </li>
@@ -208,7 +206,7 @@ export function DoneToday({ items }: { items: DoneItem[] }) {
       {items.map((d) => (
         <li key={d.id} className="text-[15px] flex items-start gap-3">
           <span className="mt-0.5 grid place-items-center size-5 rounded-full bg-[color-mix(in_srgb,var(--ok)_18%,transparent)] text-[var(--ok)] shrink-0"><Check size={13} strokeWidth={3} /></span>
-          <span className="min-w-0 mx-dim">{d.text}</span>
+          <span className="min-w-0"><span className="block truncate mx-dim">{d.text}</span>{d.sub && <span className="block truncate text-[13px] mx-dim opacity-80">{d.sub}</span>}</span>
         </li>
       ))}
     </ul>
