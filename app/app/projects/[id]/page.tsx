@@ -80,6 +80,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             agents={(agents ?? []).map((a) => ({ id: a.id, name: a.name, department: a.department }))}
             memberNames={memberNames}
             canPost={isInProject || member.role === "manager"}
+            canDecide={member.role === "manager"}
           />
         </main>
 
