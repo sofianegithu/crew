@@ -1,6 +1,8 @@
 import { getSessionContext } from "@/lib/supabase/server";
+import { BillingCard } from "@/components/app/billing-card";
 
-export default async function CreditsPage() {
+export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
+  const sp = await searchParams;
   const { supabase, member } = await getSessionContext();
   if (!member) return null;
   if (member.role !== "manager") {
@@ -18,6 +20,7 @@ export default async function CreditsPage() {
     .eq("agency_id", member.agency_id)
     .order("id", { ascending: false })
     .limit(50);
+  const { data: agency } = await supabase.from("agencies").select("plan, plan_status, plan_period_end, stripe_customer_id").eq("id", member.agency_id).single();
   const [{ data: projects }, { data: runs }] = await Promise.all([
     supabase.from("projects").select("id, name, credit_cap").eq("agency_id", member.agency_id).order("created_at", { ascending: false }),
     supabase.from("runs").select("project_id, credits_charged").eq("agency_id", member.agency_id),
@@ -31,6 +34,7 @@ export default async function CreditsPage() {
     <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
       <h1 className="font-title text-4xl mb-1">Credits</h1>
       <p className="text-dim text-sm mb-8">Every model call is metered. The ledger is append-only.</p>
+      <BillingCard plan={agency?.plan ?? "pilot"} status={agency?.plan_status ?? null} periodEnd={agency?.plan_period_end ?? null} hasCustomer={!!agency?.stripe_customer_id} banner={sp.billing ?? null} />
       <div className="panel p-6 mb-8">
         <p className="text-xs text-faint mb-1">Balance</p>
         <p className="font-num text-4xl">{Number(balance?.balance ?? 0).toFixed(2)}</p>
