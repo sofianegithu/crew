@@ -3,6 +3,8 @@ import { ArrowRight, Sun, Columns3, Brain, LayoutDashboard, Coins, FileDown } fr
 import { Hero } from "@/components/landing/hero";
 import { Logo } from "@/components/landing/logo";
 import { Lift, MotionRoot, Reveal } from "@/components/landing/motion";
+import { GithubLink } from "@/components/landing/github";
+import { OpenSource } from "@/components/landing/open-source";
 import { Nav } from "@/components/landing/nav";
 import { Walkthrough } from "@/components/landing/walkthrough";
 
@@ -43,6 +45,8 @@ export default function Landing() {
             ))}
           </div>
         </section>
+
+        <OpenSource />
 
         {/* pricing */}
         <section id="pricing" className="max-w-6xl mx-auto px-5 sm:px-6 py-12 md:py-20">
@@ -107,6 +111,7 @@ export default function Landing() {
           <div className="max-w-6xl mx-auto px-5 sm:px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-faint">
             <Logo size={15} />
             <p>Built by Eventech LLC</p>
+            <GithubLink className="hover:text-[var(--text)] transition" />
             <a href="mailto:help@eventech.cloud" className="hover:text-[var(--text)] transition">help@eventech.cloud</a>
             <Link href="/login" className="hover:text-[var(--text)] transition">Log in</Link>
           </div>
