@@ -88,10 +88,32 @@ async function callOpenRouter(model: RegistryModel, messages: ChatMessage[]): Pr
   return { text, tokensIn, tokensOut, costUsd };
 }
 
+async function callDeepSeek(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
+  const res = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.DEEPSEEK_API_KEY!}`, "content-type": "application/json" },
+    // Thinking is on by default and would multiply output tokens; agents need a direct JSON reply.
+    body: JSON.stringify({ model: model.model_id, messages, max_tokens: 2048, thinking: { type: "disabled" } }),
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`DeepSeek ${res.status}: ${t.slice(0, 300)}`);
+  }
+  const j = await res.json();
+  const text: string = j?.choices?.[0]?.message?.content ?? "";
+  const tokensIn: number = j?.usage?.prompt_tokens ?? 0;
+  const tokensOut: number = j?.usage?.completion_tokens ?? 0;
+  const costUsd =
+    (tokensIn / 1e6) * model.input_usd_per_mtok + (tokensOut / 1e6) * model.output_usd_per_mtok;
+  return { text, tokensIn, tokensOut, costUsd };
+}
+
 export async function callModel(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
   switch (model.provider) {
     case "cfai":
       return callCloudflareAI(model, messages);
+    case "deepseek":
+      return callDeepSeek(model, messages);
     case "openrouter":
       return callOpenRouter(model, messages);
     default:

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
+import { hashIp, isDisposableEmail, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,20 @@ export async function POST(req: Request) {
 
   const agencyName = String(body.agencyName ?? "").trim().slice(0, 120);
   if (!agencyName) return NextResponse.json({ error: "Agency name is required" }, { status: 400 });
+
+  // Free signup abuse guards: no disposable email domains, and a cap on new workspaces per IP per day.
+  if (isDisposableEmail(user.email)) return NextResponse.json({ error: "Please sign up with a work email address." }, { status: 400 });
+  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ipHash = await hashIp(ip);
+  const { count: recent } = await admin
+    .from("signup_log")
+    .select("id", { count: "exact", head: true })
+    .eq("ip_hash", ipHash)
+    .gte("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+  if ((recent ?? 0) >= MAX_NEW_AGENCIES_PER_IP_PER_DAY) {
+    return NextResponse.json({ error: "Too many new workspaces from this network today. Try again tomorrow." }, { status: 429 });
+  }
+  await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null });
 
   const { data: agency, error: aErr } = await admin
     .from("agencies")

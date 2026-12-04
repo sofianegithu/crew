@@ -3,6 +3,8 @@ import { Block } from "../blocks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { fetchChannelContext } from "@/lib/connectors/context";
+import { limitsFor } from "@/lib/guards";
+import { modelsForPlan, freeCapacityFull } from "@/lib/llm/router";
 import { callModel, creditsFor, estimateCredits, type ChatMessage, type RegistryModel } from "@/lib/llm/adapter";
 
 /** Guardrails */
@@ -151,6 +153,29 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     return { runId: "", status: "blocked_cap" };
   }
 
+  // plan guards: daily credit cap, burst limit, free capacity
+  const { data: agencyRow } = await admin.from("agencies").select("plan").eq("id", agent.agency_id).single();
+  const plan = (agencyRow?.plan as string | undefined) ?? "pilot";
+  const limits = limitsFor(plan);
+  const [{ data: usedToday }, { data: lastMin }] = await Promise.all([
+    admin.rpc("agency_credits_today", { p_agency: agent.agency_id }),
+    admin.rpc("agency_runs_last_minute", { p_agency: agent.agency_id }),
+  ]);
+  if (Number(usedToday ?? 0) >= limits.dailyCredits) {
+    await postSystem(admin, agent, plan === "pilot"
+      ? `Daily free allowance reached (${limits.dailyCredits} credits). It resets at 00:00 UTC. Upgrade to Studio for a much higher daily limit.`
+      : `Daily credit limit reached for your plan (${limits.dailyCredits} credits). It resets at 00:00 UTC.`);
+    return { runId: "", status: "blocked_cap" };
+  }
+  if (Number(lastMin ?? 0) >= limits.runsPerMinute) {
+    return { runId: "", status: "blocked_loop" };
+  }
+  if (plan === "pilot" && (await freeCapacityFull(admin))) {
+    await postSystem(admin, agent, "Free capacity is full for today. It resets at 00:00 UTC, or upgrade to keep going now.");
+    return { runId: "", status: "blocked_cap" };
+  }
+  const modelChain = await modelsForPlan(admin, plan, regModel);
+
   // create the run row + reserve credits
   const { data: run } = await admin
     .from("runs")
@@ -159,7 +184,7 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     .single();
   if (!run) return { runId: "", status: "failed", error: "run insert failed" };
 
-  const reserve = estimateCredits(regModel, 6000);
+  const reserve = estimateCredits(modelChain[0], 6000);
   const { data: reserved } = await admin.rpc("reserve_credits", {
     p_agency: agent.agency_id, p_project: projectId, p_amount: reserve, p_run: run.id,
   });
@@ -175,24 +200,20 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
       { role: "system", content: `${agent.instructions}\n\nYou are "${agent.name}" (${agent.department}) on project "${project?.name ?? ""}".\n\n${REPLY_FORMAT}` },
       { role: "user", content: renderContext(ctx) },
     ];
-    // Primary model, with one automatic fallback to another active model if the provider errors.
-    let usedModel = regModel;
+    // Try the plan's models in order; the first that answers wins.
+    let usedModel = modelChain[0];
     let result;
-    try {
-      result = await callModel(regModel, messages);
-    } catch (primaryErr) {
-      const { data: fallback } = await admin
-        .from("model_registry")
-        .select("id, provider, model_id, tier, input_usd_per_mtok, output_usd_per_mtok, credit_markup")
-        .eq("active", true)
-        .neq("id", regModel.id)
-        .order("input_usd_per_mtok", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (!fallback) throw primaryErr;
-      usedModel = fallback as RegistryModel;
-      result = await callModel(usedModel, messages);
+    let lastErr: unknown;
+    for (const m of modelChain) {
+      try {
+        result = await callModel(m, messages);
+        usedModel = m;
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
     }
+    if (!result) throw lastErr ?? new Error("no model available");
 
     let parsed: z.infer<typeof AgentReply> | null = null;
     const rawText = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -285,7 +306,7 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
       p_agency: agent.agency_id, p_project: projectId, p_reserved: reserve, p_actual: credits, p_run: run.id,
     });
     await admin.from("runs").update({
-      status: "done", tokens_in: result.tokensIn, tokens_out: result.tokensOut,
+      status: "done", model_id: usedModel.id, tokens_in: result.tokensIn, tokens_out: result.tokensOut,
       cost_usd: result.costUsd, credits_charged: credits, finished_at: new Date().toISOString(),
     }).eq("id", run.id);
 

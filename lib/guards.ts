@@ -1,0 +1,39 @@
+/** Capacity guards: per-plan daily caps, burst limit, signup abuse checks. Server-only. */
+
+export interface PlanLimits {
+  dailyCredits: number;
+  runsPerMinute: number;
+}
+
+/** Daily credit caps per plan (UTC day). 'pilot' is the free Starter plan. */
+export const PLAN_LIMITS: Record<string, PlanLimits> = {
+  pilot: { dailyCredits: 100, runsPerMinute: 4 },
+  studio: { dailyCredits: 1500, runsPerMinute: 12 },
+  agency: { dailyCredits: 5000, runsPerMinute: 30 },
+};
+
+export function limitsFor(plan: string | null | undefined): PlanLimits {
+  return PLAN_LIMITS[plan ?? "pilot"] ?? PLAN_LIMITS.pilot;
+}
+
+/** Share of the daily free Workers AI allocation (10,000 neurons) we let free accounts use before they overflow to the paid-cheap model. */
+export const CFAI_FREE_NEURONS_DAILY = 10_000;
+export const CFAI_FREE_HEADROOM = 0.8;
+
+const DISPOSABLE = new Set([
+  "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com",
+  "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com", "throwawaymail.com", "maildrop.cc",
+]);
+
+export function isDisposableEmail(email: string | null | undefined): boolean {
+  const d = (email ?? "").split("@")[1]?.toLowerCase();
+  return !!d && DISPOSABLE.has(d);
+}
+
+export const MAX_NEW_AGENCIES_PER_IP_PER_DAY = 3;
+
+export async function hashIp(ip: string): Promise<string> {
+  const data = new TextEncoder().encode(`cuedelta:${ip}`);
+  const h = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
