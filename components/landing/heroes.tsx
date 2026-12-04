@@ -26,9 +26,7 @@ export function StageHero() {
   return (
     <section ref={ref} className="relative overflow-hidden text-center pt-16 md:pt-24">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[760px] pointer-events-none">
-        {[-1, 0, 1].map((d) => (
-          <div key={d} className="mx-beam absolute left-1/2 top-[-120px] h-[900px] w-[320px] origin-top opacity-[var(--mx-beam)]" style={{ transform: `translateX(-50%) rotate(${d * 22}deg)`, animation: `mx-sweep ${9 + d * 2}s ease-in-out ${d}s infinite alternate`, background: "linear-gradient(to bottom, var(--mx-acc), transparent 78%)", clipPath: "polygon(42% 0, 58% 0, 100% 100%, 0 100%)", filter: "blur(18px)" }} />
-        ))}
+        <div className="absolute left-1/2 top-[-160px] h-[620px] w-[1100px] -translate-x-1/2" style={{ background: "radial-gradient(closest-side, color-mix(in srgb, var(--mx-acc) calc(var(--mx-beam) * 45%), transparent), transparent)" }} />
       </div>
       <div className="relative px-5 md:px-10 max-w-7xl mx-auto">
         <p className="inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 text-[13px] font-medium"><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> For event agencies and producers</p>
