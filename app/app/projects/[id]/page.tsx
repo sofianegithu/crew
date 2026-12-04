@@ -36,7 +36,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const isInProject = (members ?? []).some((m) => m.member_id === member.id);
 
   return (
-    <div className="flex flex-col h-dvh min-h-0">
+    <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-7.5rem)] md:h-dvh min-h-0">
       <header className="border-b border-[var(--border)] px-5 py-3 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-title text-2xl truncate">{project.name}</h1>

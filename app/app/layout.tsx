@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { SetupWorkspace } from "@/components/app/setup-workspace";
 import { getSessionContext } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app/shell";
 
@@ -12,10 +12,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="mx mx-stage mx-app min-h-dvh flex items-center justify-center px-6">
         <div className="panel max-w-sm p-8 text-center">
           <h1 className="font-title text-2xl mb-2">Finish setting up</h1>
-          <p className="text-dim text-sm mb-6">Your account has no agency workspace yet.</p>
-          <Link href="/signup" className="mx-btn">
-            Create workspace
-          </Link>
+          <p className="text-dim text-sm mb-6">Name your agency to open your workspace.</p>
+          <SetupWorkspace />
         </div>
       </main>
     );

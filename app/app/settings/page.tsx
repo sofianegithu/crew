@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Wallet, Users } from "lucide-react";
 import { getSessionContext } from "@/lib/supabase/server";
 import { CONNECTORS } from "@/lib/connectors";
 import { SettingsClient } from "./settings-client";
@@ -29,7 +31,18 @@ export default async function SettingsPage({
   return (
     <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
       <h1 className="font-title text-4xl mb-1">Settings</h1>
-      <p className="text-dim text-sm mb-8">Connect the channels your clients already use. The crew reads what matches each project.</p>
+      <p className="text-dim text-sm mb-8">Your workspace, plan and the channels your clients already use.</p>
+      <section aria-label="Workspace" className="grid gap-4 sm:grid-cols-2 mb-8">
+        <Link href="/app/credits" className="panel p-5 flex items-center gap-3 hover:border-[var(--border-strong)] transition">
+          <span className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center"><Wallet size={18} /></span>
+          <span><span className="block text-sm font-medium">Plan and credits</span><span className="block text-xs text-faint">Balance, ledger and billing</span></span>
+        </Link>
+        <Link href="/app/team" className="panel p-5 flex items-center gap-3 hover:border-[var(--border-strong)] transition">
+          <span className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center"><Users size={18} /></span>
+          <span><span className="block text-sm font-medium">Team</span><span className="block text-xs text-faint">Invite people and set roles</span></span>
+        </Link>
+      </section>
+      <h2 className="text-sm font-medium mb-3">Channels</h2>
       {connect === "ok" && <div className="panel p-4 mb-6 text-sm text-[var(--ok)]">Channel connected.</div>}
       {connect === "failed" && <div className="panel p-4 mb-6 text-sm text-[var(--danger)]">The connection did not finish. Try again.</div>}
       <SettingsClient
