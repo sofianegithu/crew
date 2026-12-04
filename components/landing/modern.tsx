@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowRight, Plus, Star } from "lucide-react";
 import { Buddy } from "@/components/landing/buddy";
+import { ProductWindow, StageHero, StudioHero } from "@/components/landing/heroes";
 import { Status, TEAM, useCycle } from "@/components/landing/team";
 import { GithubLink, GithubMark } from "@/components/landing/github";
 import { Logo } from "@/components/landing/logo";
@@ -11,12 +12,8 @@ import { MotionRoot, Reveal } from "@/components/landing/motion";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { REPO_URL } from "@/lib/brand";
 
-export type Look = "aurora" | "bento";
+export type Look = "stage" | "studio";
 
-const FILLS: Record<Look, string[]> = {
-  aurora: ["#ff6a3d", "#7c5cff", "#ffb347", "#ff3d8b", "#4b4a66"],
-  bento: ["#ee5a2a", "#f28c3a", "#e9962b", "#d94a3a", "#c9754f"],
-};
 const ease = [0.22, 1, 0.36, 1] as const;
 const label = "text-[13px] font-medium tracking-wide";
 
@@ -64,7 +61,7 @@ function Console({ look }: { look: Look }) {
           const s = st(i);
           return (
             <li key={a.name} className="grid grid-cols-[60px_1fr_auto] lg:grid-cols-[60px_170px_1fr_90px] items-center gap-3 px-2 md:px-3 py-3 rounded-2xl hover:bg-[var(--mx-card2)] transition-colors">
-              <Buddy kind={a.kind} state={s} size={58} />
+              <Buddy kind={a.kind} state={s} size={62} />
               <div className="min-w-0"><p className="text-[15px] font-medium truncate">{a.name}</p><p className="text-[13px] mx-dim truncate lg:hidden">{s === "working" ? a.task : a.role}</p></div>
               <div className="hidden lg:block">
                 <p className="text-[13px] mx-dim truncate mb-1.5">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
@@ -96,7 +93,7 @@ function Team({ look }: { look: Look }) {
         return (
           <m.div key={a.name} whileHover={{ y: -6 }} transition={{ duration: 0.25 }} className="mx-card p-4 flex flex-col">
             <div className="grid place-items-center rounded-[calc(var(--mx-r)-10px)] pt-7 pb-4" style={{ background: "radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--mx-acc) 22%, transparent), transparent 70%), var(--mx-card2)" }}>
-              <Buddy kind={a.kind} state={s} size={96} />
+              <Buddy kind={a.kind} state={s} size={120} />
             </div>
             <p className="mt-4 font-medium text-sm leading-tight">{a.name}</p>
             <p className="mx-dim text-xs mt-1">{a.role}</p>
@@ -113,39 +110,13 @@ function Team({ look }: { look: Look }) {
 }
 
 export function ModernLanding({ look }: { look: Look }) {
-  const aurora = look === "aurora";
   return (
     <MotionRoot>
       <main className={`mx mx-${look} min-h-dvh overflow-x-clip relative`}>
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[900px] overflow-hidden pointer-events-none">
-          {aurora ? (
-            <>
-              <div className="mx-blob absolute -top-40 left-[8%] size-[520px] rounded-full blur-[110px] bg-[#ff6a3d]" style={{ opacity: "var(--mx-blob)", animation: "mx-float 14s ease-in-out infinite" }} />
-              <div className="mx-blob absolute -top-24 right-[6%] size-[560px] rounded-full blur-[120px] bg-[#7c5cff]" style={{ opacity: "var(--mx-blob)", animation: "mx-float 18s ease-in-out infinite reverse" }} />
-              <div className="mx-blob absolute top-40 left-[38%] size-[380px] rounded-full blur-[110px] bg-[#ff3d8b]" style={{ opacity: "var(--mx-blob)", animation: "mx-float 16s ease-in-out infinite" }} />
-            </>
-          ) : (
-            <div className="absolute -top-72 left-1/2 -translate-x-1/2 w-[1100px] h-[560px] rounded-full opacity-25 blur-[130px] bg-[var(--mx-acc)]" />
-          )}
-        </div>
-        {!aurora && <div aria-hidden="true" className="mx-gridbg absolute inset-x-0 top-0 h-[760px] pointer-events-none" />}
+        <div aria-hidden="true" className="mx-gridbg absolute inset-x-0 top-0 h-[760px] pointer-events-none" />
         <Nav />
-
-        {/* hero */}
-        <section className={`relative px-5 md:px-10 max-w-7xl mx-auto pt-14 md:pt-24 pb-16 md:pb-28 ${aurora ? "text-center" : "grid md:grid-cols-12 gap-10 items-center"}`}>
-          <div className={aurora ? "" : "md:col-span-5"}>
-            <p className={`inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 ${label}`}><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> For event agencies and producers</p>
-            <h1 className={`mt-6 font-semibold tracking-[-0.045em] leading-[1.02] ${aurora ? "text-5xl md:text-8xl" : "text-5xl md:text-7xl"}`}>
-              The digital crew behind <span className="mx-grad-text">every event.</span>
-            </h1>
-            <p className={`mx-dim mt-6 text-lg leading-relaxed ${aurora ? "max-w-2xl mx-auto" : "max-w-lg"}`}>Hand over the client brief. Your agents draft concepts, chase vendor quotes, build the run-of-show and write the client update. You make the calls, from load-in to show day.</p>
-            <div className={`mt-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 ${aurora ? "justify-center" : ""}`}>
-              <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium bg-[var(--mx-fg)] text-[var(--mx-bg)] hover:opacity-85 transition">Start a project <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 h-12 px-2 font-medium mx-dim hover:text-[var(--mx-fg)] transition"><GithubMark /> Star on GitHub</a>
-            </div>
-          </div>
-          <Reveal delay={0.1} className={aurora ? "mt-14 md:mt-20 max-w-3xl mx-auto" : "md:col-span-7 md:scale-[1.04] origin-left"}><Console look={look} /></Reveal>
-        </section>
+        {look === "stage" ? <StageHero /> : <StudioHero />}
+        <div className="px-5 md:px-10 max-w-7xl mx-auto pt-16 md:pt-24 pb-16 md:pb-24"><Reveal><ProductWindow /></Reveal></div>
 
         <section className="px-5 md:px-10 max-w-7xl mx-auto -mt-4 pb-10 flex flex-wrap items-center gap-2 text-sm">
           <span className="mx-dim mr-2">Built for</span>
