@@ -117,7 +117,7 @@ A seeded demo agency (Aurora Events, Lumen Gala 2026) is available through the d
 
 ## Self-hosting and your own keys
 
-Cuedelta runs on your own infrastructure, with your own model keys. Open **Settings** in the app and add a key for any supported provider: OpenAI, Anthropic, DeepSeek, OpenRouter, NVIDIA, Google, Mistral, Groq, xAI or Together. Each key is validated when you save it, and a test-connection button checks it against the provider. Keys are stored server-side and never sent back to the browser.
+Cuedelta runs on your own infrastructure, with your own model keys. Open **Settings** in the app and add a key for any of the 10 supported providers (the list is in `lib/llm/providers.ts`). Each key is validated when you save it, and a test-connection button checks it against the provider. Keys are stored server-side and never sent back to the browser.
 
 Deploy to Cloudflare Workers:
 
