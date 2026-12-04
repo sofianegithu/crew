@@ -8,7 +8,7 @@ const lightVars: React.CSSProperties = {
   ["--accent" as string]: "#c45b38", ["--accent-soft" as string]: "rgb(196 91 56 / 0.11)", ["--ok" as string]: "#3f7a52",
 };
 
-export const metadata = { title: "Pricing - Crew" };
+export const metadata = { title: "Pricing - Cuedelta" };
 
 const tiers = [
   {
@@ -24,13 +24,13 @@ const tiers = [
   {
     name: "Agency", price: "$149", per: "per agency / month",
     features: ["Unlimited projects", "20,000 credits / month", "Priority support", "Multiple managers & roles", "Self-host & enterprise options"],
-    cta: { label: "Talk to us", href: "mailto:help@eventech.cloud?subject=Crew%20Agency%20plan" }, hot: false,
+    cta: { label: "Talk to us", href: "mailto:help@eventech.cloud?subject=Cuedelta%20Agency%20plan" }, hot: false,
   },
 ];
 
 const faqs = [
   { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. Every run shows its cost in the app, so a busy month never surprises you." },
-  { q: "Can I self-host Crew?", a: "Yes. Crew will be open source under the MIT license, with a commercial license for paid self-hosted and enterprise features. Talk to us at help@eventech.cloud." },
+  { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license, with a commercial license for paid self-hosted and enterprise features. Talk to us at help@eventech.cloud." },
   { q: "Is my agency's data shared?", a: "No. Each agency is an isolated workspace with its own agents, memory and ledger. Your client data is never used to train models." },
   { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade or top up and they resume exactly where they stopped." },
 ];
@@ -39,7 +39,7 @@ export default function Pricing() {
   return (
     <main style={lightVars} className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">
       <header className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-        <Link href="/" className="font-title text-xl leading-none tracking-tight">Crew</Link>
+        <Link href="/" className="font-title text-xl leading-none tracking-tight">Cuedelta</Link>
         <nav className="flex items-center gap-2 text-sm">
           <Link href="/waitlist" className="hidden sm:inline px-3 py-2 text-dim hover:text-[var(--text)] transition">Early access</Link>
           <Link href="/login" className="px-3 py-2 text-dim hover:text-[var(--text)] transition">Log in</Link>
@@ -84,7 +84,7 @@ export default function Pricing() {
 
       <footer className="border-t border-[var(--border)]">
         <div className="max-w-6xl mx-auto px-6 py-8 flex items-center justify-between text-xs text-faint">
-          <Link href="/" className="font-title text-base">Crew</Link>
+          <Link href="/" className="font-title text-base">Cuedelta</Link>
           <p>Built by Eventech LLC</p>
           <Link href="/login" className="hover:text-[var(--text)] transition">Log in</Link>
         </div>

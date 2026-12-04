@@ -9,13 +9,13 @@ const lightVars: React.CSSProperties = {
   ["--accent" as string]: "#c45b38", ["--accent-soft" as string]: "rgb(196 91 56 / 0.11)", ["--ok" as string]: "#3f7a52",
 };
 
-export const metadata = { title: "Early access - Crew" };
+export const metadata = { title: "Early access - Cuedelta" };
 
 export default function Waitlist() {
   return (
     <main style={lightVars} className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">
       <header className="max-w-4xl mx-auto px-6 py-5 flex items-center justify-between">
-        <Link href="/" className="font-title text-xl leading-none tracking-tight">Crew</Link>
+        <Link href="/" className="font-title text-xl leading-none tracking-tight">Cuedelta</Link>
         <Link href="/" className="text-sm text-dim hover:text-[var(--text)] transition flex items-center gap-1.5">
           <ArrowLeft size={14} /> Back to site
         </Link>
@@ -33,7 +33,7 @@ export default function Waitlist() {
             <ul className="mt-8 space-y-3 text-sm text-dim">
               <li>Free Starter plan when your invite lands</li>
               <li>Founding pricing on Studio and Agency, for life</li>
-              <li>A direct line to the team building Crew</li>
+              <li>A direct line to the team building Cuedelta</li>
             </ul>
           </div>
           <div className="panel rounded-2xl p-8">
@@ -44,7 +44,7 @@ export default function Waitlist() {
 
       <footer className="border-t border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-6 py-8 flex items-center justify-between text-xs text-faint">
-          <span className="font-title text-base">Crew</span>
+          <span className="font-title text-base">Cuedelta</span>
           <p>Built by Eventech LLC</p>
           <a href="mailto:help@eventech.cloud" className="hover:text-[var(--text)] transition">help@eventech.cloud</a>
         </div>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/banner.png" alt="Crew: an AI production crew for event and experiential agencies" width="100%">
+  <img src="docs/brand/banner.png" alt="Cuedelta: an AI production crew for event and experiential agencies" width="100%">
 </p>
 
 <p align="center">
@@ -23,12 +23,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/landing-hero.png" alt="Crew landing page" width="92%">
+  <img src="docs/screenshots/landing-hero.png" alt="Cuedelta landing page" width="92%">
 </p>
 
-## Why Crew
+## Why Cuedelta
 
-Event agencies run many projects at once, with small teams, late changes and a long chain of suppliers. Chat assistants forget the project every time you open them. Crew keeps a shared memory per event and a fixed crew of agents that hand work to each other and keep going on a schedule, so you spend your time on decisions, not on re-explaining the brief.
+Event agencies run many projects at once, with small teams, late changes and a long chain of suppliers. Chat assistants forget the project every time you open them. Cuedelta keeps a shared memory per event and a fixed crew of agents that hand work to each other and keep going on a schedule, so you spend your time on decisions, not on re-explaining the brief.
 
 ## The crew
 
@@ -117,7 +117,7 @@ A seeded demo agency (Aurora Events, Lumen Gala 2026) is available through the d
 
 ## Self-hosting and your own keys
 
-Crew runs on your own infrastructure, with your own model keys. Open **Settings** in the app and add a key for any supported provider: OpenAI, Anthropic, DeepSeek, OpenRouter, NVIDIA, Google, Mistral, Groq, xAI or Together. Each key is validated when you save it, and a test-connection button checks it against the provider. Keys are stored server-side and never sent back to the browser.
+Cuedelta runs on your own infrastructure, with your own model keys. Open **Settings** in the app and add a key for any supported provider: OpenAI, Anthropic, DeepSeek, OpenRouter, NVIDIA, Google, Mistral, Groq, xAI or Together. Each key is validated when you save it, and a test-connection button checks it against the provider. Keys are stored server-side and never sent back to the browser.
 
 Deploy to Cloudflare Workers:
 
