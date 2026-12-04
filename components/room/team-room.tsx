@@ -257,9 +257,9 @@ function RoomEventRow({
             <span className="text-[10px] uppercase tracking-wide" style={{ color: meta.hue }}>{meta.label}</span>
           )}
           <span className="text-[10px] text-faint" suppressHydrationWarning>{time}</span>
-          {event.model_id && (
+          {event.credits != null && Number(event.credits) > 0 && (
             <span className="text-[10px] font-num text-faint hairline rounded px-1.5 py-0.5">
-              {event.model_id.split(":").pop()?.split("/").pop()} · {Number(event.credits ?? 0).toFixed(2)} cr
+              {Number(event.credits).toFixed(2)} cr
             </span>
           )}
         </header>

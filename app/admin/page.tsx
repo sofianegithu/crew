@@ -49,8 +49,8 @@ function Meter({ used, total, color }: { used: number; total: number; color?: st
 }
 function Row({ cols, head }: { cols: (string | React.ReactNode)[]; head?: boolean }) {
   return (
-    <div className={`grid gap-2 px-4 py-2.5 text-sm items-center ${head ? "text-xs text-faint font-num uppercase tracking-wider" : "border-t border-[var(--border)]"}`} style={{ gridTemplateColumns: `1.4fr repeat(${cols.length - 1}, minmax(0, 1fr))` }}>
-      {cols.map((c, i) => <div key={i} className={`${i ? "text-right font-num" : ""} truncate`}>{c}</div>)}
+    <div className={`grid gap-2 px-4 py-2.5 text-sm items-center ${head ? "text-xs text-faint font-num uppercase tracking-wider" : "border-t border-[var(--border)]"}`} style={{ gridTemplateColumns: `minmax(5.5rem, 1.4fr) repeat(${cols.length - 1}, minmax(max-content, 1fr))` }}>
+      {cols.map((c, i) => <div key={i} className={i ? "text-right font-num whitespace-nowrap" : "truncate"}>{c}</div>)}
     </div>
   );
 }
@@ -112,7 +112,7 @@ export default async function AdminPage() {
       </div>
 
       <Section title="Usage and cost by provider" hint="last 30 days">
-        <div className="panel overflow-hidden">
+        <div className="panel overflow-x-auto">
           <Row head cols={["Provider", "Runs", "Tokens", "Cost", "Failed"]} />
           {provs.map(([p, a]) => <Row key={p} cols={[PROVIDER[p] ?? p, num(a.runs), num(a.tokens), usd(a.usd, 4), pct(a.failed, a.runs)]} />)}
           {provs.length === 0 && <p className="p-4 text-sm text-dim">No runs yet.</p>}
@@ -167,7 +167,7 @@ export default async function AdminPage() {
           <Stat label="Bounces" value={num(m.bounced)} sub={pct(m.bounced, m.sent30)} color={m.sent30 && m.bounced / m.sent30 > 0.05 ? "var(--danger)" : undefined} />
           <Stat label="Opt-outs" value={num(m.optedOut)} sub={pct(m.optedOut, m.sent30)} />
         </div>
-        <div className="panel overflow-hidden">
+        <div className="panel overflow-x-auto">
           <Row head cols={["Campaign", "Sent", "Replies", "Bounces", "Opt-outs"]} />
           {m.campaigns.map(([c, a]) => <Row key={c} cols={[c, num(a.sent), num(a.replied), num(a.bounced), num(a.optedOut)]} />)}
           {m.campaigns.length === 0 && <p className="p-4 text-sm text-dim">No marketing emails recorded yet.</p>}

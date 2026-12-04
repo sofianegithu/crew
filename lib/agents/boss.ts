@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getAdminSupabase } from "@/lib/supabase/admin";
+import { isSelfHosted } from "@/lib/deployment";
 import { callModel, creditsFor, estimateCredits, type ChatMessage, type RegistryModel } from "@/lib/llm/adapter";
 
 const BossCards = z.object({
@@ -170,7 +171,7 @@ export async function runBossReview(payload: BossPayload) {
     if (parsed.summary && parsed.cards.length) {
       await admin.from("events").insert({
         agency_id: boss.agency_id, project_id: projectId, kind: "agent_output",
-        author_agent: boss.id, department: "boss", body: parsed.summary, model_id: model.id, credits,
+        author_agent: boss.id, department: "boss", body: parsed.summary, model_id: isSelfHosted() ? model.id : null, credits,
       });
     }
   } catch (e) {
