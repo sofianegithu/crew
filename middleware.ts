@@ -45,7 +45,7 @@ export async function middleware(req: NextRequest) {
   // Verify the signed token locally (asymmetric keys, cached): no network call to the auth server on every request.
   const { data: claimsData } = await supabase.auth.getClaims();
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub as string } : null;
-  if (!user && req.nextUrl.pathname.startsWith("/app") || req.nextUrl.pathname.startsWith("/admin")) {
+  if (!user && (req.nextUrl.pathname.startsWith("/app") || req.nextUrl.pathname.startsWith("/admin"))) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

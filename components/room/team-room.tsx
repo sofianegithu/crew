@@ -1,5 +1,6 @@
 "use client";
 
+import { DecisionTray } from "./decision-tray";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
@@ -34,9 +35,10 @@ interface Props {
   agents: RoomAgent[];
   memberNames: Record<string, string>;
   canPost: boolean;
+  canDecide?: boolean;
 }
 
-export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPost }: Props) {
+export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPost, canDecide = false }: Props) {
   const [events, setEvents] = useState<RoomEvent[]>(initialEvents);
   const [draft, setDraft] = useState("");
   const [addressTo, setAddressTo] = useState(""); // "" = whole room, otherwise an agent id
@@ -139,43 +141,10 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     setSending(false);
   }, [draft, sending, projectId, addressTo, agents]);
 
-  return (
-    <div className="flex flex-col h-full min-h-0">
-      <div aria-live="polite" className="sr-only">{announce}</div>
-      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4" role="log" aria-label="Team room">
-        {events.length === 0 && (
-          <div className="panel p-6 text-center max-w-md mx-auto mt-10">
-            <h3 className="font-title text-xl mb-2">Start the room</h3>
-            <p className="text-dim text-sm">
-              Message an agent to begin: try <span className="font-num">@creative give me 3 concepts for this event</span> or
-              ask <span className="font-num">@budget</span> for a first budget breakdown.
-            </p>
-          </div>
-        )}
-        {events.map((e) => (
-          <RoomEventRow key={e.id} event={e} agent={e.author_agent ? agentById.get(e.author_agent) : undefined}
-            authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined}
-            onAnswer={canPost ? (text) => send(text) : undefined} />
-        ))}
-        {thinkingAgents.map((a) => {
-          const since = pending[a.id];
-          const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
-          return (
-            <article key={`thinking-${a.id}`} className="flex gap-3 items-end" aria-label={`${a.name} is working`}>
-              <AgentAvatar name={a.name} department={a.department} working size={44} />
-              <div className="panel rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-3" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }}>
-                <WorkingDots />
-                <span className="text-sm text-dim">{a.name} is working{secs !== null && secs >= 3 ? ` · ${secs}s` : "…"}</span>
-              </div>
-            </article>
-          );
-        })}
-        <div ref={bottomRef} />
-      </div>
-
-      {canPost && (
+  const started = events.some((e) => e.kind === "message" || e.kind === "agent_output");
+  const composer = canPost ? (
         <form
-          className="border-t border-[var(--border)] p-3"
+          className={started ? "border-t border-[var(--border)] p-3" : "w-full max-w-2xl mx-auto rounded-2xl panel p-4 shadow-sm"}
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -207,7 +176,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
                     send();
                   }
                 }}
-                rows={1}
+                rows={started ? 1 : 3}
                 placeholder={
                   addressTo
                     ? `Message ${agentById.get(addressTo)?.name ?? "this agent"} directly.`
@@ -223,6 +192,60 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             </button>
           </div>
         </form>
+  ) : null;
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div aria-live="polite" className="sr-only">{announce}</div>
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4" role="log" aria-label="Team room">
+        {!started && canPost && (
+          <div className="min-h-[55vh] flex flex-col items-center justify-center gap-5 py-6">
+            <div className="text-center max-w-md">
+              <h3 className="font-title text-3xl mb-2">What should the crew start on?</h3>
+              <p className="text-dim text-sm">Tell them what you need in plain words. The right agent picks it up, and anything that needs your yes shows up here to approve.</p>
+            </div>
+            {composer}
+            <div className="flex flex-wrap justify-center gap-2 max-w-2xl">
+              {[
+                "@creative Give me 3 concept directions for this event",
+                "@budget Build a first budget breakdown with the main vendor lines",
+                "@runofshow Draft a first run-of-show timeline",
+                "@clientcomms Draft a kickoff note to the client",
+              ].map((t) => (
+                <button key={t} type="button" onClick={() => setDraft(t)}
+                  className="text-xs px-3 py-2 rounded-full hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition text-left">
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {events.map((e) => (
+          <RoomEventRow key={e.id} event={e} agent={e.author_agent ? agentById.get(e.author_agent) : undefined}
+            authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined}
+            onAnswer={canPost ? (text) => send(text) : undefined} />
+        ))}
+        {thinkingAgents.map((a) => {
+          const since = pending[a.id];
+          const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
+          return (
+            <article key={`thinking-${a.id}`} className="flex gap-3 items-end" aria-label={`${a.name} is working`}>
+              <AgentAvatar name={a.name} department={a.department} working size={44} />
+              <div className="panel rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-3" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }}>
+                <WorkingDots />
+                <span className="text-sm text-dim">{a.name} is working{secs !== null && secs >= 3 ? ` · ${secs}s` : "…"}</span>
+              </div>
+            </article>
+          );
+        })}
+        <div ref={bottomRef} />
+      </div>
+
+      {canPost && started && (
+        <>
+          <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
+          {composer}
+        </>
       )}
     </div>
   );
