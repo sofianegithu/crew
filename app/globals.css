@@ -150,3 +150,13 @@ body {
   animation: hue-shift 7s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .grad-text { animation: none } }
+
+/* Editorial landing scope */
+.ed { --border:var(--ed-line); --text-faint:var(--ed-dim); --accent:var(--ed-acc); --ed-bg:#f2efe8; --ed-ink:#111110; --ed-dim:rgb(17 17 16 / .62); --ed-line:#111110; --ed-acc:#c45b38; --ed-soft:rgb(17 17 16 / .05); background:var(--ed-bg); color:var(--ed-ink); }
+[data-theme="dark"] .ed { --ed-bg:#0d0d0b; --ed-ink:#f2efe8; --ed-dim:rgb(242 239 232 / .6); --ed-line:rgb(242 239 232 / .85); --ed-acc:#e2744d; --ed-soft:rgb(242 239 232 / .06); }
+.ed-line { border-color: var(--ed-line); }
+.ed-dim { color: var(--ed-dim); }
+.ed-acc { color: var(--ed-acc); }
+.ed-dots { background-image: radial-gradient(var(--ed-dim) 1px, transparent 1px); background-size: 22px 22px; }
+@keyframes ed-scan { 0% { transform: translateY(-10%) } 100% { transform: translateY(110%) } }
+@keyframes ed-blink { 50% { opacity: 0 } }
