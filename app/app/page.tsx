@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/supabase/server";
-import { CommandBar, NeedsYou, WorkingNow, DoneToday, type TodayCard, type WorkingItem, type DoneItem } from "./today-client";
+import { TodayView } from "@/components/app/today-view";
+import type { TodayCard, WorkingItem, DoneItem } from "./today-client";
 
 export default async function TodayPage() {
   const { supabase, member } = await getSessionContext();
@@ -69,35 +69,15 @@ export default async function TodayPage() {
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
 
   return (
-    <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
-      <header className="mb-8">
-        <h1 className="font-title text-4xl">Today</h1>
-        <p className="text-dim text-sm mt-1" suppressHydrationWarning>
-          {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-          {" · "}
-          {(projects ?? []).length === 1 ? (projects ?? [])[0].name : `${(projects ?? []).length} projects`}
-        </p>
-      </header>
-
-      <CommandBar
-        projects={(projects ?? []).filter((p) => bossByProject[p.id]).map((p) => ({ id: p.id, name: p.name }))}
-        bossByProject={bossByProject}
-      />
-
-      <h2 className="text-xs uppercase tracking-widest text-faint mt-10 mb-3">
-        Needs you{todayCards.length > 0 ? ` · ${todayCards.length}` : ""}
-      </h2>
-      <NeedsYou cards={todayCards} isManager={member.role === "manager"} />
-
-      <h2 className="text-xs uppercase tracking-widest text-faint mt-10 mb-3">Working now</h2>
-      <WorkingNow items={working} />
-
-      <h2 className="text-xs uppercase tracking-widest text-faint mt-10 mb-3">Done today</h2>
-      <DoneToday items={done} />
-
-      <p className="text-xs text-faint mt-12">
-        Looking for the full list? <Link href="/app/projects" className="underline">All projects</Link>
-      </p>
-    </div>
+    <TodayView
+      dateLabel={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+      projectLabel={(projects ?? []).length === 1 ? (projects ?? [])[0].name : `${(projects ?? []).length} projects`}
+      projects={(projects ?? []).filter((p) => bossByProject[p.id]).map((p) => ({ id: p.id, name: p.name }))}
+      bossByProject={bossByProject}
+      cards={todayCards}
+      working={working}
+      done={done}
+      isManager={member.role === "manager"}
+    />
   );
 }
