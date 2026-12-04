@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AuthFrame, Field } from "@/components/landing/auth-card";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
 function SignupForm() {
@@ -43,57 +44,25 @@ function SignupForm() {
   }
 
   return (
-    <main className="min-h-dvh flex items-center justify-center px-6">
-      <div className="panel w-full max-w-sm p-8">
-        <h1 className="font-title text-3xl mb-1">
-          {inviteToken ? "Join your agency" : "Create your agency"}
-        </h1>
-        <p className="text-dim text-sm mb-6">
-          {inviteToken ? "Accept the invite and join the workspace." : "One minute to your first AI crew."}
-        </p>
-        <form onSubmit={onSubmit} className="space-y-4">
-          {!inviteToken && (
-            <div>
-              <label htmlFor="agency" className="block text-xs text-dim mb-1">Agency name</label>
-              <input id="agency" required value={agency} onChange={(e) => setAgency(e.target.value)}
-                placeholder="e.g. Lighthouse Events"
-                className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-            </div>
-          )}
-          <div>
-            <label htmlFor="name" className="block text-xs text-dim mb-1">Your name</label>
-            <input id="name" required value={name} onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-xs text-dim mb-1">Work email</label>
-            <input id="email" type="email" required autoComplete="email" value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-xs text-dim mb-1">Password</label>
-            <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-base md:text-sm" />
-          </div>
-          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-          <button type="submit" disabled={busy}
-            className="w-full py-2.5 rounded-lg bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50">
-            {busy ? "Setting up..." : inviteToken ? "Join workspace" : "Create workspace"}
-          </button>
-        </form>
-        <p className="mt-6 text-xs text-faint text-center">
-          Already have an account? <Link href="/login" className="text-[var(--accent)]">Log in</Link>
-        </p>
-      </div>
-    </main>
+    <AuthFrame buddy="show" title={inviteToken ? "Join your agency" : "Create your agency"} sub={inviteToken ? "Accept the invite and join the workspace." : "One minute to your first digital crew."}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {!inviteToken && <Field id="agency" label="Agency name" required value={agency} onChange={(e) => setAgency(e.target.value)} placeholder="e.g. Lighthouse Events" />}
+        <Field id="name" label="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <Field id="email" label="Work email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field id="password" label="Password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p role="alert" className="mx-err">{error}</p>}
+        <button type="submit" disabled={busy} className="mx-btn">{busy ? "Setting up..." : inviteToken ? "Join workspace" : "Create workspace"}</button>
+      </form>
+      <p className="mt-6 text-sm mx-dim text-center">
+        Already have an account? <Link href="/login" className="mx-acc font-medium">Log in</Link>
+      </p>
+    </AuthFrame>
   );
 }
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={<main className="min-h-dvh flex items-center justify-center"><div className="skeleton w-full max-w-sm h-96" /></main>}>
+    <Suspense fallback={<main className="min-h-dvh" />}>
       <SignupForm />
     </Suspense>
   );

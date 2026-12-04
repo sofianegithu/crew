@@ -190,3 +190,14 @@ body {
 @keyframes bd-dot { 0%,100% { opacity:.3; transform: translateY(0) } 50% { opacity:1; transform: translateY(-2px) } }
 @keyframes bd-twinkle { 0%,100% { transform: scale(1) rotate(0); opacity:1 } 50% { transform: scale(.65) rotate(20deg); opacity:.65 } }
 @media (prefers-reduced-motion: reduce) { .bd, .bd-body, .bd-shadow, .bd * { animation: none !important } }
+
+/* Shared form + page chrome for the modern scope */
+.mx-input { width:100%; background:var(--mx-card2); border:1px solid var(--mx-line); border-radius:14px; padding:13px 15px; font-size:16px; color:var(--mx-fg); outline:none; transition:border-color .15s, box-shadow .15s, background .15s; }
+.mx-input::placeholder { color:var(--mx-dim); opacity:.7; }
+.mx-input:focus { border-color:var(--mx-acc); box-shadow:0 0 0 4px color-mix(in srgb, var(--mx-acc) 22%, transparent); background:transparent; }
+.mx-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px; border-radius:999px; background:var(--mx-fg); color:var(--mx-bg); font-weight:600; font-size:15px; transition:opacity .15s, transform .15s; }
+.mx-btn:hover { opacity:.86; } .mx-btn:active { transform:scale(.98); } .mx-btn:disabled { opacity:.5; }
+.mx-btn-acc { background:var(--mx-acc); color:#fff; }
+.mx-btn-ghost { background:transparent; color:var(--mx-fg); border:1px solid var(--mx-line); }
+.mx-err { color:#d6452d; font-size:14px; }
+[data-theme="dark"] .mx-err { color:#ff8a70; }
