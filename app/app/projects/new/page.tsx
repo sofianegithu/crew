@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +21,8 @@ export default function NewProjectWizard() {
   const [autoAssign, setAutoAssign] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []); // the button stays off until the page is interactive
 
   function toggleCrew(key: string) {
     setCrew((c) => (c.includes(key) ? c.filter((k) => k !== key) : [...c, key]));
@@ -122,7 +124,7 @@ export default function NewProjectWizard() {
         </section>
 
         {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-        <button type="submit" disabled={busy}
+        <button type="submit" disabled={busy || !ready}
           className="px-6 py-3 rounded-xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50">
           {busy ? "Creating..." : "Create project and crew"}
         </button>

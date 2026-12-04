@@ -26,10 +26,11 @@ export async function getServerSupabase() {
 /** Current user + their agency membership, or null when signed out. */
 export async function getSessionContext() {
   const supabase = await getServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, member: null };
+  // Local token verification (no auth-server round trip). Admin and signup routes still use getUser.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const c = claimsData?.claims;
+  if (!c?.sub) return { supabase, user: null, member: null };
+  const user = { id: c.sub as string, email: (c.email as string | undefined) ?? null };
   const { data: member } = await supabase
     .from("members")
     .select("id, agency_id, role, display_name, email")
