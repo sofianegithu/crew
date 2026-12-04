@@ -1,3 +1,4 @@
+import { isSelfHosted } from "@/lib/deployment";
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -12,6 +13,7 @@ export const runtime = "nodejs";
  * Managers only.
  */
 export async function POST(req: Request) {
+  if (!isSelfHosted()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { user, member } = await getSessionContext();
   if (!user || !member) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (member.role !== "manager") return NextResponse.json({ error: "Managers manage provider keys" }, { status: 403 });
