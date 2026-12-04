@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Sun, Columns3, Brain, LayoutDashboard, Coins, FileDown } from "lucide-react";
 import { Hero } from "@/components/landing/hero";
 import { Logo } from "@/components/landing/logo";
+import { Marquee, ScrollStatement, Spotlight } from "@/components/landing/fx";
 import { Lift, MotionRoot, Reveal } from "@/components/landing/motion";
 import { GithubLink } from "@/components/landing/github";
 import { OpenSource } from "@/components/landing/open-source";
@@ -26,6 +27,12 @@ export default function Landing() {
       <main className="min-h-dvh bg-[var(--bg)] text-[var(--text)] overflow-x-clip">
         <Nav />
         <Hero />
+
+        <Marquee items={["Creative Director", "Budget & Vendors", "Run-of-Show", "Client Comms", "Boss", "Shared memory", "Decision cards", "Recap PDF", "Budget XLSX", "Open source"]} />
+
+        <section className="max-w-5xl mx-auto px-5 sm:px-6 py-24 md:py-40">
+          <ScrollStatement text="Agencies lose weeks to briefs, quotes and status emails. Cuedelta gives every event a crew that handles the chasing, so your team handles the room." />
+        </section>
         <Walkthrough />
 
         {/* features */}
@@ -36,11 +43,11 @@ export default function Landing() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => (
               <Reveal key={f.t} delay={(i % 3) * 0.08}>
-                <Lift className="panel rounded-2xl p-6 h-full">
+                <Lift className="h-full"><Spotlight className="panel rounded-2xl p-6 h-full">
                   <span className="h-10 w-10 rounded-xl grid place-items-center bg-[var(--accent-soft)] text-[var(--accent)] mb-4"><f.icon size={18} /></span>
                   <h3 className="font-medium mb-1.5">{f.t}</h3>
                   <p className="text-sm text-dim leading-relaxed">{f.d}</p>
-                </Lift>
+                </Spotlight></Lift>
               </Reveal>
             ))}
           </div>
