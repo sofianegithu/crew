@@ -50,7 +50,7 @@ export function Agent({ shape, fill: base, state, size = 88, reduce, soft }: { s
         {shape === "circle" && <circle cx="50" cy="52" r="38" fill={fill} />}
         {shape === "square" && <rect x="13" y="14" width="74" height="74" rx="22" fill={fill} />}
         {shape === "tri" && <path d="M50 12 Q57 12 61 19 L89 71 Q95 86 78 86 L22 86 Q5 86 11 71 L39 19 Q43 12 50 12Z" fill={fill} />}
-        {shape === "cloud" && (<g fill={fill}><circle cx="34" cy="58" r="24" /><circle cx="66" cy="56" r="26" /><circle cx="50" cy="40" r="24" /><rect x="30" y="52" width="40" height="30" /></g>)}
+        {shape === "cloud" && (<rect x="10" y="22" width="80" height="64" rx="32" fill={fill} />)}
         {shape === "hex" && <polygon points="50,12 86,32 86,70 50,90 14,70 14,32" fill={fill} stroke={soft ? base : fill} strokeWidth="10" strokeLinejoin="round" />}
         <m.g animate={state === "working" && !reduce ? { x: [-3, 3, -3] } : { x: 0 }} transition={state === "working" ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}>
           {eye(shape === "tri" ? 41 : 38)}
@@ -61,11 +61,11 @@ export function Agent({ shape, fill: base, state, size = 88, reduce, soft }: { s
   );
 }
 
-export function useCycle() {
+export function useCycle(start = 0) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-10% 0px" });
-  const [step, setStep] = useState(reduce ? 7 : 0);
+  const [step, setStep] = useState(reduce ? 7 : start);
   useEffect(() => {
     if (reduce || !inView) return;
     const id = setInterval(() => setStep((s) => (s >= 8 ? 0 : s + 1)), 1400);
@@ -75,7 +75,7 @@ export function useCycle() {
   return { ref, step, st, reduce };
 }
 
-const mono = "font-num uppercase tracking-[0.18em] text-[11px]";
+const mono = "font-num uppercase tracking-[0.18em] text-[12px]";
 
 export function Status({ s }: { s: State }) {
   return (
@@ -125,7 +125,7 @@ function GlyphTeam() {
               <div className="h-9 w-full flex items-end justify-center">
                 <AnimatePresence>
                   {s === "working" && (
-                    <m.span initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease }} className="hidden md:block text-[11px] leading-tight border ed-line bg-[var(--ed-bg)] px-2 py-1 max-w-[150px]">
+                    <m.span initial={{ opacity: 0, y: 6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease }} className="hidden md:block text-[12px] leading-tight border ed-line bg-[var(--ed-bg)] px-2 py-1 max-w-[150px]">
                       {a.task}
                     </m.span>
                   )}
@@ -165,7 +165,7 @@ function BadgeTeam() {
                   <p className="font-medium text-sm leading-tight">{a.name}</p>
                   <p className="ed-dim text-xs mt-1">{a.role}</p>
                   <div className="mt-3 flex items-center justify-between"><Status s={s} /><span className={`${mono} ed-dim`}>0{i + 1}</span></div>
-                  <p className="mt-2 text-[11px] ed-dim leading-snug min-h-[30px]">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
+                  <p className="mt-2 text-[12px] ed-dim leading-snug min-h-[30px]">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
                 </div>
               </m.div>
             );

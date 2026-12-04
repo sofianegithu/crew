@@ -14,10 +14,10 @@ export type Look = "aurora" | "bento";
 
 const FILLS: Record<Look, string[]> = {
   aurora: ["#ff6a3d", "#7c5cff", "#ffb347", "#ff3d8b", "#4b4a66"],
-  bento: ["#ec5628", "#1c1c1c", "#e0a53c", "#8f6b55", "#4a4540"],
+  bento: ["#ee5a2a", "#f28c3a", "#e9962b", "#d94a3a", "#c9754f"],
 };
 const ease = [0.22, 1, 0.36, 1] as const;
-const label = "text-[12px] font-medium tracking-wide";
+const label = "text-[13px] font-medium tracking-wide";
 
 const features: [string, string][] = [
   ["Today inbox", "One queue of everything that needs you, across every project."],
@@ -42,7 +42,7 @@ function Nav() {
           {[["#team", "Agents"], ["#features", "Features"], ["#pricing", "Pricing"]].map(([h, t]) => <a key={h} href={h} className="hidden md:inline px-3 py-2 mx-dim hover:text-[var(--mx-fg)] transition">{t}</a>)}
           <GithubLink label="GitHub" className="hidden sm:inline-flex px-3 py-2 mx-dim hover:text-[var(--mx-fg)] transition" />
           <Link href="/login" className="px-3 py-2 mx-dim hover:text-[var(--mx-fg)] transition whitespace-nowrap">Log in</Link>
-          <span className="mx-1"><ThemeToggle /></span>
+          <span className="mx-1 [&>button]:size-11 [&>button]:grid [&>button]:place-items-center [&>button]:rounded-full"><ThemeToggle /></span>
           <Link href="/signup" className="whitespace-nowrap rounded-full bg-[var(--mx-fg)] text-[var(--mx-bg)] px-4 py-2.5 font-medium hover:opacity-85 transition">Start free</Link>
         </nav>
       </header>
@@ -51,7 +51,7 @@ function Nav() {
 }
 
 function Console({ look }: { look: Look }) {
-  const { ref, step, st, reduce } = useCycle();
+  const { ref, step, st, reduce } = useCycle(7);
   const fills = FILLS[look];
   return (
     <div ref={ref} className="mx-card overflow-hidden text-left">
@@ -63,11 +63,11 @@ function Console({ look }: { look: Look }) {
         {TEAM.map((a, i) => {
           const s = st(i);
           return (
-            <li key={a.name} className="grid grid-cols-[44px_1fr_auto] lg:grid-cols-[44px_150px_1fr_84px] items-center gap-3 px-2 md:px-3 py-2.5 rounded-2xl hover:bg-[var(--mx-card2)] transition-colors">
-              <Agent shape={a.shape} fill={fills[i]} state={s} size={40} reduce={reduce} soft />
-              <div className="min-w-0"><p className="text-sm font-medium truncate">{a.name}</p><p className="text-xs mx-dim truncate lg:hidden">{s === "working" ? a.task : a.role}</p></div>
+            <li key={a.name} className="grid grid-cols-[52px_1fr_auto] lg:grid-cols-[52px_170px_1fr_90px] items-center gap-3 px-2 md:px-3 py-3 rounded-2xl hover:bg-[var(--mx-card2)] transition-colors">
+              <Agent shape={a.shape} fill={fills[i]} state={s} size={52} reduce={reduce} soft />
+              <div className="min-w-0"><p className="text-[15px] font-medium truncate">{a.name}</p><p className="text-[13px] mx-dim truncate lg:hidden">{s === "working" ? a.task : a.role}</p></div>
               <div className="hidden lg:block">
-                <p className="text-xs mx-dim truncate mb-1.5">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
+                <p className="text-[13px] mx-dim truncate mb-1.5">{s === "working" ? a.task : s === "done" ? "Done, report filed" : "Waiting its turn"}</p>
                 <span className="block h-1 rounded-full bg-[var(--mx-card2)] overflow-hidden"><m.span className="block h-full rounded-full" style={{ background: "var(--mx-grad)" }} animate={{ width: s === "done" ? "100%" : s === "working" ? "68%" : "0%" }} transition={{ duration: s === "working" ? 1.3 : 0.4, ease: "easeOut" }} /></span>
               </div>
               <div className="justify-self-end"><Status s={s} /></div>
@@ -129,29 +129,30 @@ export function ModernLanding({ look }: { look: Look }) {
             <div className="absolute -top-72 left-1/2 -translate-x-1/2 w-[1100px] h-[560px] rounded-full opacity-25 blur-[130px] bg-[var(--mx-acc)]" />
           )}
         </div>
+        {!aurora && <div aria-hidden="true" className="mx-gridbg absolute inset-x-0 top-0 h-[760px] pointer-events-none" />}
         <Nav />
 
         {/* hero */}
         <section className={`relative px-5 md:px-10 max-w-7xl mx-auto pt-14 md:pt-24 pb-16 md:pb-28 ${aurora ? "text-center" : "grid md:grid-cols-12 gap-10 items-center"}`}>
-          <div className={aurora ? "" : "md:col-span-6"}>
-            <p className={`inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 ${label}`}><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> Open source · 5 agents online</p>
+          <div className={aurora ? "" : "md:col-span-5"}>
+            <p className={`inline-flex items-center gap-2 mx-card !shadow-none !rounded-full px-3.5 py-1.5 ${label}`}><span className="size-1.5 rounded-full bg-[var(--mx-acc)]" /> AI crews for event agencies</p>
             <h1 className={`mt-6 font-semibold tracking-[-0.045em] leading-[1.02] ${aurora ? "text-5xl md:text-8xl" : "text-5xl md:text-7xl"}`}>
               Run a team of <span className="mx-grad-text">digital employees.</span>
             </h1>
-            <p className={`mx-dim mt-6 text-lg leading-relaxed ${aurora ? "max-w-2xl mx-auto" : "max-w-lg"}`}>Add agents, group them into one project, and they work on their own: they draft, price and chase. You only decide.</p>
-            <div className={`mt-8 flex flex-wrap gap-3 ${aurora ? "justify-center" : ""}`}>
-              <Link href="/signup" className="group inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start a project <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full mx-card !shadow-none px-5 py-3.5 font-medium hover:bg-[var(--mx-card2)] transition"><Star size={15} /> Star on GitHub</a>
+            <p className={`mx-dim mt-6 text-lg leading-relaxed ${aurora ? "max-w-2xl mx-auto" : "max-w-lg"}`}>Brief in, decisions out. Add agents, group them into one project, and they draft, price and chase on their own. You only decide.</p>
+            <div className={`mt-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 ${aurora ? "justify-center" : ""}`}>
+              <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium bg-[var(--mx-fg)] text-[var(--mx-bg)] hover:opacity-85 transition">Start a project <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 h-12 px-2 font-medium mx-dim hover:text-[var(--mx-fg)] transition"><GithubMark /> Star on GitHub</a>
             </div>
           </div>
-          <Reveal delay={0.1} className={aurora ? "mt-14 md:mt-20 max-w-3xl mx-auto" : "md:col-span-6"}><Console look={look} /></Reveal>
+          <Reveal delay={0.1} className={aurora ? "mt-14 md:mt-20 max-w-3xl mx-auto" : "md:col-span-7 md:scale-[1.04] origin-left"}><Console look={look} /></Reveal>
         </section>
 
         {/* team */}
         <section id="team" className="relative px-5 md:px-10 max-w-7xl mx-auto py-16 md:py-24">
           <Reveal>
             <p className={`${label} mx-acc`}>Your digital team</p>
-            <h2 className="mt-3 text-4xl md:text-6xl font-semibold tracking-[-0.04em] leading-[1.02] max-w-3xl">Add an agent. Group them. Let them work.</h2>
+            <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.02] max-w-3xl">Add an agent. Group them. Let them work.</h2>
             <p className="mx-dim mt-5 max-w-xl leading-relaxed">Each agent is a digital employee with one job and its own memory. Put them in a project and they coordinate, work through the night and bring you decisions.</p>
           </Reveal>
           <div className="mt-10"><Team look={look} /></div>
@@ -167,10 +168,10 @@ export function ModernLanding({ look }: { look: Look }) {
         {/* features */}
         <section id="features" className="px-5 md:px-10 max-w-7xl mx-auto pb-16 md:pb-24">
           <p className={`${label} mx-acc`}>Features</p>
-          <h2 className="mt-3 text-4xl md:text-6xl font-semibold tracking-[-0.04em]">Built for how events run</h2>
+          <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em]">Built for how events run</h2>
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 [&>*]:min-w-0">
             {features.map(([t, d], i) => (
-              <Reveal key={t} className={!aurora && i === 0 ? "lg:col-span-2" : !aurora && i === 5 ? "lg:col-span-3" : ""}>
+              <Reveal key={t} >
                 <div className="mx-card p-7 h-full min-h-[180px]"><span className="text-xs mx-dim font-medium">0{i + 1}</span><h3 className="mt-5 text-xl font-semibold tracking-[-0.02em]">{t}</h3><p className="mx-dim text-sm mt-2 leading-relaxed max-w-md">{d}</p></div>
               </Reveal>
             ))}
@@ -184,9 +185,9 @@ export function ModernLanding({ look }: { look: Look }) {
               <p className={`${label} mx-acc`}>Open source</p>
               <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.04]">Read the code. Run it yourself.</h2>
               <p className="mx-dim mt-4 leading-relaxed max-w-md">Cuedelta is built in the open. Browse the source, follow along, file an issue or star the repo.</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[var(--mx-fg)] text-[var(--mx-bg)] px-5 py-3 font-medium hover:opacity-85 transition"><GithubMark /> View on GitHub</a>
-                <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border mx-ln px-5 py-3 font-medium hover:bg-[var(--mx-card2)] transition"><Star size={15} /> Star the repo</a>
+              <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--mx-fg)] text-[var(--mx-bg)] px-5 h-12 font-medium hover:opacity-85 transition"><GithubMark /> View on GitHub</a>
+                <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border mx-ln px-5 h-12 font-medium hover:bg-[var(--mx-card2)] transition"><Star size={15} /> Star the repo</a>
               </div>
             </div>
             <div className="md:col-span-6 rounded-2xl bg-[#0c0b12] text-[#f1f0f7] p-5 font-num text-[13px] leading-7 overflow-x-auto">
@@ -199,8 +200,9 @@ export function ModernLanding({ look }: { look: Look }) {
         {/* pricing */}
         <section id="pricing" className="px-5 md:px-10 max-w-7xl mx-auto pb-16 md:pb-24">
           <p className={`${label} mx-acc`}>Pricing</p>
-          <h2 className="mt-3 text-4xl md:text-6xl font-semibold tracking-[-0.04em]">Priced like a tool</h2>
+          <h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-0.04em]">Priced like a tool</h2>
           <p className="mx-dim mt-3 max-w-lg">Start free, upgrade when your agency grows. Founding pricing while we are in early access.</p>
+          <p className="mt-2 max-w-xl text-sm mx-dim"><span className="font-medium text-[var(--mx-fg)]">What is a credit?</span> One credit meters one unit of agent work: a reply, a draft, a card. Every run shows its cost in the app.</p>
           <div className="mt-10 grid md:grid-cols-3 gap-4 [&>*]:min-w-0">
             {plans.map((p) => (
               <div key={p.n} className={`mx-card p-7 flex flex-col ${p.hot ? "!border-[var(--mx-acc)] ring-1 ring-[var(--mx-acc)]" : ""}`}>
@@ -208,7 +210,7 @@ export function ModernLanding({ look }: { look: Look }) {
                 <p className="text-5xl font-semibold tracking-[-0.04em] mt-5">{p.p}{p.per && <span className="text-base font-normal mx-dim">{p.per}</span>}</p>
                 <p className="text-xs mx-dim mt-1">{p.sub}</p>
                 <ul className="text-sm space-y-2.5 mt-6 mb-8 flex-1">{p.li.map((l) => <li key={l} className="flex gap-2"><span className="mx-acc">✓</span>{l}</li>)}</ul>
-                <Link href={p.href} className={`text-center rounded-full px-4 py-3 font-medium transition ${p.hot ? "text-white" : "border mx-ln hover:bg-[var(--mx-card2)]"}`} style={p.hot ? { background: "var(--mx-grad)" } : undefined}>{p.cta}</Link>
+                <Link href={p.href} className={`text-center rounded-full px-4 h-12 inline-flex items-center justify-center font-medium transition ${p.hot ? "text-white" : "border mx-ln hover:bg-[var(--mx-card2)]"}`} style={p.hot ? { background: "var(--mx-grad)" } : undefined}>{p.cta}</Link>
               </div>
             ))}
           </div>
@@ -217,10 +219,11 @@ export function ModernLanding({ look }: { look: Look }) {
         {/* cta */}
         <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16">
           <div className="mx-card p-8 md:p-16 text-center relative overflow-hidden">
-            <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.045em] leading-[1.02] max-w-3xl mx-auto">Your next event gets a crew, <span className="mx-grad-text">not a chatbot.</span></h2>
-            <div className="mt-8 flex flex-wrap gap-3 justify-center">
-              <Link href="/signup" className="group inline-flex items-center gap-2 rounded-full px-7 py-4 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start free <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border mx-ln px-6 py-4 font-medium hover:bg-[var(--mx-card2)] transition"><GithubMark /> GitHub</a>
+            <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.05] max-w-3xl mx-auto">Your next event gets a crew, <span className="mx-grad-text">not a chatbot.</span></h2>
+            <p className="mx-dim mt-5 max-w-xl mx-auto">Free for your first event: a starter crew of 5 agents, 500 credits a month, Today inbox, work board and shared memory.</p>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+              <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start free <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border mx-ln px-6 h-12 font-medium hover:bg-[var(--mx-card2)] transition"><GithubMark /> GitHub</a>
             </div>
           </div>
         </section>
