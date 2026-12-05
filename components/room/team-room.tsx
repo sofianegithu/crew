@@ -209,76 +209,88 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   }, [projectId]);
 
   const started = events.some((e) => e.kind === "message" || e.kind === "agent_output");
+  const grow = (el: HTMLTextAreaElement) => {
+    el.style.height = "0px";
+    el.style.height = `${Math.min(160, Math.max(started ? 44 : 76, el.scrollHeight))}px`;
+  };
+  const picker = (
+    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-0.5 px-0.5" role="radiogroup" aria-label="Address a specific agent">
+      <button type="button" role="radio" aria-checked={!addressTo} onClick={() => setAddressTo("")}
+        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-xs transition ${!addressTo ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium ring-1 ring-[var(--accent)]/50" : "text-dim hover:bg-[var(--panel-raised)]"}`}>
+        <AtSign size={13} aria-hidden /> The room
+      </button>
+      {agents.map((a) => (
+        <button key={a.id} type="button" role="radio" aria-checked={addressTo === a.id} onClick={() => setAddressTo(addressTo === a.id ? "" : a.id)}
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-xs transition ${addressTo === a.id ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium ring-1 ring-[var(--accent)]/50" : "text-dim hover:bg-[var(--panel-raised)]"}`}>
+          <AgentAvatar name={a.name} department={a.department} size={20} /> {a.name}
+        </button>
+      ))}
+    </div>
+  );
+  const composerBody = (
+    <>
+      {picker}
+      <textarea
+        value={draft}
+        onChange={(e) => { setDraft(e.target.value); grow(e.target); }}
+        onFocus={(e) => grow(e.target)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        rows={started ? 1 : 2}
+        placeholder={
+          addressTo
+            ? `Message ${agentById.get(addressTo)?.name ?? "this agent"} directly. Shift+Enter for a new line.`
+            : "Message the room, or pick an agent above. Shift+Enter for a new line."
+        }
+        aria-label="Message the team room"
+        className="w-full bg-transparent px-1 py-2 text-base md:text-sm resize-none outline-none placeholder:text-faint"
+        style={{ minHeight: started ? 44 : 76, maxHeight: 160 }}
+      />
+      <div className="flex items-center gap-1.5 pt-1 border-t border-[var(--border)]/60">
+        <input ref={fileInputRef} type="file" className="hidden" aria-hidden
+          accept=".txt,.md,.csv,.pdf,.docx,.png,.jpg,.jpeg"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f); }} />
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Attach a file"
+          title="Attach a file (PDF, Word, text, CSV, PNG, JPG - 4 MB max)"
+          className="p-2 rounded-lg text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] disabled:opacity-40 transition active:scale-95">
+          {uploading ? <span className="block size-4 rounded-full border-2 border-current/40 border-t-current animate-spin" /> : <Paperclip size={16} />}
+        </button>
+        {canDecide && (
+          <button type="button" onClick={() => void shareProject()} aria-label="Share a read-only link" title="Copy a read-only link for clients"
+            className="p-2 rounded-lg text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition active:scale-95">
+            <Share2 size={16} />
+          </button>
+        )}
+        <span className="flex-1" />
+        <button type="submit" disabled={sending || !draft.trim()} aria-label="Send"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-white text-sm font-medium pl-3.5 pr-4 py-2 shadow-sm hover:brightness-105 disabled:opacity-40 disabled:shadow-none transition active:scale-95">
+          {sending ? <span className="block size-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <SendHorizonal size={15} />}
+          Send
+        </button>
+      </div>
+    </>
+  );
   const composer = canPost ? (
         <form
-          className={started ? "border-t border-[var(--border)] p-3" : "w-full max-w-2xl mx-auto rounded-2xl panel p-4 shadow-sm"}
+          className={`rounded-2xl bg-[var(--panel-raised)] hairline p-3 transition-shadow focus-within:ring-2 focus-within:ring-[var(--accent)]/35 focus-within:border-[var(--accent)]/60 ${started ? "m-3 mt-2 shadow-sm" : "w-full max-w-2xl mx-auto shadow-md"}`}
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs text-faint">To</span>
-            <select
-              value={addressTo}
-              onChange={(e) => setAddressTo(e.target.value)}
-              aria-label="Address a specific agent"
-              className="bg-[var(--panel-raised)] hairline rounded-lg text-xs px-2 py-1.5 outline-none max-w-56"
-            >
-              <option value="">The room (agents join when @mentioned)</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <div className="flex-1 relative">
-              <AtSign size={15} className="absolute left-3 top-3 text-faint pointer-events-none" />
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-                rows={started ? 1 : 3}
-                placeholder={
-                  addressTo
-                    ? `Message ${agentById.get(addressTo)?.name ?? "this agent"} directly.`
-                    : "Message the room, or pick an agent above to talk to them directly."
-                }
-                aria-label="Message the team room"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--panel-raised)] hairline text-base md:text-sm resize-none min-h-10 max-h-40"
-              />
-            </div>
-            <input ref={fileInputRef} type="file" className="hidden" aria-hidden
-              accept=".txt,.md,.csv,.pdf,.docx,.png,.jpg,.jpeg"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f); }} />
-            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Attach a file"
-              title="Attach a file (PDF, Word, text, CSV, PNG, JPG - 4 MB max)"
-              className="p-2.5 rounded-xl hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] disabled:opacity-40 transition active:scale-95">
-              {uploading ? <span className="block size-4 rounded-full border-2 border-current/40 border-t-current animate-spin" /> : <Paperclip size={16} />}
-            </button>
-            {canDecide && (
-              <button type="button" onClick={() => void shareProject()} aria-label="Share a read-only link" title="Copy a read-only link for clients"
-                className="p-2.5 rounded-xl hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition active:scale-95">
-                <Share2 size={16} />
-              </button>
-            )}
-            <button type="submit" disabled={sending || !draft.trim()} aria-label="Send"
-              className="p-2.5 rounded-xl bg-[var(--accent)] text-white disabled:opacity-40 transition active:scale-95">
-              {sending ? <span className="block size-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <SendHorizonal size={16} />}
-            </button>
-          </div>
+          {composerBody}
         </form>
   ) : null;
 
   return (
     <div className="flex flex-col h-full min-h-0">
       <div aria-live="polite" className="sr-only">{announce}</div>
-      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4" role="log" aria-label="Team room">
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 md:px-6 py-5" role="log" aria-label="Team room">
+        <div className="mx-auto w-full max-w-3xl space-y-5">
         {!started && canPost && (
           <div className="min-h-[55vh] flex flex-col items-center justify-center gap-5 py-6">
             <div className="text-center max-w-md">
@@ -309,6 +321,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             canDecide={canDecide}
             onAnswer={canPost ? (text, agentId) => send(text, agentId) : undefined} />
         ))}
+        </div>
         {thinkingAgents.map((a) => {
           const since = pending[a.id];
           const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
@@ -341,10 +354,12 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         </p>
       )}
       {canPost && started && (
-        <>
-          <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
-          {composer}
-        </>
+        <div className="border-t border-[var(--border)] bg-[var(--panel)]/60">
+          <div className="mx-auto w-full max-w-3xl">
+            <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
+            {composer}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -372,8 +387,9 @@ function RoomEventRow({
   const blocks = safeBlocks(event.blocks);
 
   if (event.kind === "system" || event.kind === "handoff") {
+    const isDispatch = event.body.startsWith("Boss →");
     return (
-      <p className="text-center text-xs text-faint py-1">
+      <p className={`text-center text-xs py-1 ${isDispatch ? "text-dim font-medium" : "text-faint"}`}>
         {event.kind === "handoff" ? "⇢ " : ""}{event.body} · <span suppressHydrationWarning>{time}</span>
       </p>
     );
@@ -434,8 +450,17 @@ function RoomEventRow({
             </span>
           )}
         </header>
-        <p className={`text-sm mt-1.5 whitespace-pre-wrap break-words leading-relaxed ${isAgent ? "" : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2"}`}>
-          {isAgent && live ? <TypedIn text={event.body} /> : event.body}
+        <p className={`text-sm mt-1.5 leading-relaxed ${
+          isAgent
+            ? "panel hairline rounded-xl rounded-tl-sm px-4 py-3 whitespace-pre-wrap break-words"
+            : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2 whitespace-pre-wrap break-words"
+        }`}>
+          {isAgent && event.body.startsWith("[Debate") && (
+            <span className="not-prose inline-block text-[9px] font-bold tracking-[0.1em] uppercase rounded px-1.5 py-0.5 mb-1.5 bg-[var(--accent-soft)] text-[var(--accent)]">
+              {event.body.startsWith("[Debate settled]") ? "Debate settled" : "Debate"}
+            </span>
+          )}{" "}
+          {isAgent && live ? <TypedIn text={event.body.replace(/^\[Debate[^\]]*\]\s*/, "")} /> : event.body.replace(/^\[Debate[^\]]*\]\s*/, "")}
         </p>
         {blocks.map((b, i) => (
           <BlockCard key={i} block={b} onAnswer={onAnswer} projectId={projectId} canDecide={canDecide} agentId={event.author_agent ?? undefined} />

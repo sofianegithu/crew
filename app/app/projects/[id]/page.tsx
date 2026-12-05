@@ -37,12 +37,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-7.5rem)] md:h-dvh min-h-0">
-      <header className="border-b border-[var(--border)] px-5 py-3 flex items-center justify-between gap-4">
+      <header className="border-b border-[var(--border)] px-4 md:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="font-title text-2xl truncate">{project.name}</h1>
+          <h1 className="font-title text-xl md:text-2xl truncate">{project.name}</h1>
           <p className="text-xs text-faint capitalize">{project.event_type.replaceAll("_", " ")}</p>
         </div>
-        <nav className="flex items-center gap-2 text-xs overflow-x-auto max-w-[55vw] md:max-w-none whitespace-nowrap">
+        <nav className="flex items-center gap-2 text-xs overflow-x-auto whitespace-nowrap -mx-1 px-1 pb-0.5">
           <Link href={`/app/projects/${id}/board`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             Board
           </Link>
@@ -84,26 +84,26 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           />
         </main>
 
-        <aside className="hidden lg:block w-72 shrink-0 border-l border-[var(--border)] p-4 overflow-y-auto space-y-6">
+        <aside className="hidden lg:block w-80 shrink-0 border-l border-[var(--border)] p-5 overflow-y-auto space-y-7 bg-[var(--panel)]/40">
           <section>
-            <h2 className="text-xs font-medium uppercase tracking-wide text-faint mb-2 flex items-center gap-1.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint mb-3 flex items-center gap-1.5">
               <LayoutDashboard size={13} /> Open cards
             </h2>
             {(cards ?? []).length === 0 ? (
               <p className="text-xs text-faint">No open decisions or risks.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {(cards ?? []).slice(0, 6).map((c) => (
-                  <li key={c.id} className="panel p-3">
-                    <p className="text-xs font-medium">{c.title}</p>
-                    <p className="text-[10px] text-faint mt-0.5 capitalize">{c.kind}{c.severity ? ` · ${c.severity}` : ""}</p>
+                  <li key={c.id} className="panel hairline rounded-xl p-3.5">
+                    <p className="text-xs font-medium leading-snug">{c.title}</p>
+                    <p className="text-[10px] text-faint mt-1 capitalize">{c.kind}{c.severity ? ` · ${c.severity}` : ""}</p>
                   </li>
                 ))}
               </ul>
             )}
           </section>
           <section>
-            <h2 className="text-xs font-medium uppercase tracking-wide text-faint mb-2 flex items-center gap-1.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint mb-3 flex items-center gap-1.5">
               <Brain size={13} /> Memory
             </h2>
             {(memory ?? []).length === 0 ? (
