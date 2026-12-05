@@ -1,52 +1,16 @@
 "use client";
 
-const HUE: Record<string, string> = {
-  creative: "var(--dept-creative)",
-  budget: "var(--dept-budget)",
-  runofshow: "var(--dept-runofshow)",
-  clientcomms: "var(--dept-clientcomms)",
-  boss: "var(--dept-boss)",
-  custom: "var(--accent)",
-};
+import { Buddy, type Kind } from "@/components/landing/buddy";
 
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter((w) => w !== "&")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
+const KIND: Record<string, Kind> = { creative: "creative", budget: "budget", runofshow: "show", clientcomms: "comms", boss: "boss", custom: "custom" };
 
-/** Refined monogram avatar for every agent: quiet rounded square in the department hue. */
+/** Agent avatar in the landing look: the 3D clay buddy for every agent; hired specialists get the recolored custom buddy. */
 export function AgentAvatar({ name, department, working = false, queued = false, size = 40 }: { name: string; department: string; working?: boolean; queued?: boolean; size?: number }) {
-  const hue = HUE[department] ?? HUE.custom;
+  const kind = KIND[department] ?? "custom";
   return (
-    <span
-      className="relative inline-flex shrink-0 items-center justify-center font-semibold text-white select-none"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.max(8, size * 0.28),
-        background: hue,
-        fontSize: Math.max(10, size * 0.34),
-        letterSpacing: "0.02em",
-        boxShadow: working
-          ? `0 0 0 2px var(--bg), 0 0 0 4px ${hue}`
-          : queued
-            ? `0 0 0 2px var(--bg), 0 0 0 3px var(--border-strong)`
-            : undefined,
-      }}
-      aria-hidden
-    >
-      {initials(name)}
-      {working && (
-        <span
-          className="absolute inset-0 animate-ping"
-          style={{ borderRadius: "inherit", border: `2px solid ${hue}`, opacity: 0.5 }}
-        />
-      )}
+    <span className="relative inline-flex shrink-0 rounded-full" style={{ width: size, height: size }} aria-hidden>
+      {working && <span className="absolute inset-[-3px] rounded-full border-2 border-[var(--accent)] opacity-60 animate-ping" />}
+      <Buddy kind={kind} state={working ? "working" : "queued"} size={size} />
     </span>
   );
 }

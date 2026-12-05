@@ -1,6 +1,6 @@
 "use client";
 
-export type Kind = "creative" | "budget" | "show" | "comms" | "boss";
+export type Kind = "creative" | "budget" | "show" | "comms" | "boss" | "custom";
 export type BState = "queued" | "working" | "done";
 
 /** Face anchor (x, y) and half eye spacing, in the 760px art space. */
@@ -10,8 +10,18 @@ const FACE: Record<Kind, { x: number; y: number; gap: number; s: number }> = {
   show: { x: 380, y: 345, gap: 64, s: 1 },
   comms: { x: 380, y: 350, gap: 80, s: 1.1 },
   boss: { x: 380, y: 300, gap: 58, s: 0.95 },
+  custom: { x: 372, y: 345, gap: 78, s: 1.15 },
 };
-const DELAY: Record<Kind, number> = { creative: 0, budget: 0.5, show: 1.0, comms: 1.5, boss: 2.0 };
+const DELAY: Record<Kind, number> = { creative: 0, budget: 0.5, show: 1.0, comms: 1.5, boss: 2.0, custom: 2.5 };
+/** Art file and optional recolor per kind. Hired agents share the creative clay body, recolored so they read as their own character. */
+const ART: Record<Kind, { src: string; filter?: string }> = {
+  creative: { src: "creative" },
+  budget: { src: "budget" },
+  show: { src: "show" },
+  comms: { src: "comms", filter: "hue-rotate(14deg) saturate(.92) brightness(1.04)" },
+  boss: { src: "boss" },
+  custom: { src: "creative", filter: "hue-rotate(158deg) saturate(.9) brightness(1.02)" },
+};
 
 /** A 3D clay agent with an animated SVG face. Loops like a GIF: breathing, blinking, glancing, cheering. */
 export function Buddy({ kind, state, size = 120, className = "" }: { kind: Kind; state: BState; size?: number | string; className?: string }) {
@@ -41,7 +51,7 @@ export function Buddy({ kind, state, size = 120, className = "" }: { kind: Kind;
       <span className="absolute left-1/2 bottom-[2%] h-[6%] w-[52%] rounded-[50%] bg-black/25 blur-[6px] bd-shadow" style={{ animation: `bd-shadow ${busy ? 0.95 : happy ? 1.5 : 3.4}s ease-in-out ${d}s infinite` }} />
       <div className="absolute inset-0 bd-body" style={{ animation: body }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/buddies/${kind}.webp`} alt="" width={760} height={760} className="absolute inset-0 w-full h-full select-none" style={kind === "comms" ? { filter: "hue-rotate(14deg) saturate(.92) brightness(1.04)" } : undefined} draggable={false} />
+        <img src={`/buddies/${ART[kind].src}.webp`} alt="" width={760} height={760} className="absolute inset-0 w-full h-full select-none" style={ART[kind].filter ? { filter: ART[kind].filter } : undefined} draggable={false} />
         <svg viewBox="0 0 760 760" className="absolute inset-0 w-full h-full overflow-visible">
           <ellipse cx={f.x - f.gap - 38 * f.s} cy={my - 12 * f.s} rx={24 * f.s} ry={14 * f.s} fill="#ff2d55" opacity={happy ? 0.38 : 0.24} />
           <ellipse cx={f.x + f.gap + 38 * f.s} cy={my - 12 * f.s} rx={24 * f.s} ry={14 * f.s} fill="#ff2d55" opacity={happy ? 0.38 : 0.24} />
