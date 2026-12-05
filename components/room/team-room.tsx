@@ -379,7 +379,7 @@ function RoomEventRow({
     );
   }
 
-  if (event.kind === "file") {
+  if (event.kind === "file" || blocks.some((b) => b.type === "file")) {
     const fb = blocks.find((b) => b.type === "file");
     const sizeKb = fb ? Math.max(1, Math.round(fb.size / 1024)) : null;
     return (
