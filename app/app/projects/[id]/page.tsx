@@ -37,12 +37,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-7.5rem)] md:h-dvh min-h-0">
-      <header className="border-b border-[var(--border)] px-5 py-3 flex items-center justify-between gap-4">
+      <header className="border-b border-[var(--border)] px-4 md:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="font-title text-2xl truncate">{project.name}</h1>
+          <h1 className="font-title text-xl md:text-2xl truncate">{project.name}</h1>
           <p className="text-xs text-faint capitalize">{project.event_type.replaceAll("_", " ")}</p>
         </div>
-        <nav className="flex items-center gap-2 text-xs overflow-x-auto max-w-[55vw] md:max-w-none whitespace-nowrap">
+        <nav className="flex items-center gap-2 text-xs overflow-x-auto whitespace-nowrap -mx-1 px-1 pb-0.5">
           <Link href={`/app/projects/${id}/board`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             Board
           </Link>
