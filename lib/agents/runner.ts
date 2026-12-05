@@ -236,17 +236,17 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     // Try the plan's models in order; the first that answers wins.
     let usedModel = modelChain[0];
     let result;
-    let lastErr: unknown;
+    const chainErrs: string[] = [];
     for (const m of modelChain) {
       try {
         result = await callModel(m, messages);
         usedModel = m;
         break;
       } catch (err) {
-        lastErr = err;
+        chainErrs.push(`${m.id}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200));
       }
     }
-    if (!result) throw lastErr ?? new Error("no model available");
+    if (!result) throw new Error(chainErrs.join(" | ") || "no model available");
 
     let parsed: z.infer<typeof AgentReply> | null = null;
     const rawText = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
