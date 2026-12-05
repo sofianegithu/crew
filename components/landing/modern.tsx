@@ -26,7 +26,7 @@ const features: [string, string][] = [
   ["Client-ready exports", "Recap PDF and budget XLSX, built from the event's real state."],
 ];
 const plans = [
-  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "Starter crew of 5 agents", "150 starting credits", "1 seat", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
+  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "A starter crew of up to 5 agents", "150 starting credits", "1 seat", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
   { n: "Studio", p: "$49", per: "/mo", sub: "per agency, billed monthly", li: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"], cta: "Start with Studio", href: "/signup", hot: true },
   { n: "Agency", p: "$149", per: "/mo", sub: "per agency, billed monthly", li: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Priority support", "Multiple managers & roles"], cta: "Talk to us", href: "mailto:help@eventech.cloud?subject=Agency%20plan" },
 ];
@@ -214,7 +214,7 @@ export function ModernLanding({ look }: { look: Look }) {
         <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16">
           <div className="mx-card p-8 md:p-16 text-center relative overflow-hidden">
             <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.04em] leading-[1.05] max-w-3xl mx-auto">Your next show gets a crew, <span className="mx-grad-text">not a chatbot.</span></h2>
-            <p className="mx-dim mt-5 max-w-xl mx-auto">Free for your first event: a starter crew of 5 agents, 150 starting credits, Today inbox, work board and shared memory.</p>
+            <p className="mx-dim mt-5 max-w-xl mx-auto">Free for your first event: a starter crew of up to 5 agents, 150 starting credits, Today inbox, work board and shared memory.</p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start free <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
               <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border mx-ln px-6 h-12 font-medium hover:bg-[var(--mx-card2)] transition"><GithubMark /> GitHub</a>

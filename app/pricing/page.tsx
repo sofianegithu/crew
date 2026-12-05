@@ -7,7 +7,7 @@ export const metadata = { title: "Pricing - Cuedelta" };
 const tiers = [
   {
     name: "Starter", price: "Free", per: "forever, for your first event",
-    features: ["1 project", "Starter crew of 5 agents", "150 starting credits", "1 seat", "Verified work email", "Today inbox & work board", "Shared memory"],
+    features: ["1 project", "A starter crew of up to 5 agents", "150 starting credits", "1 seat", "Verified work email", "Today inbox & work board", "Shared memory"],
     cta: { label: "Start free", href: "/signup" }, hot: false,
   },
   {
@@ -23,13 +23,13 @@ const tiers = [
 ];
 
 const faqs = [
-  { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. A web lookup is 1 extra credit. Every run shows its cost in the app, so a busy month never surprises you." },
-  { q: "Can I pay annually?", a: "Yes. Annual billing gives you 2 months free on any paid plan: Studio is $490/year and Agency is $1,490/year." },
-  { q: "Can I top up credits?", a: "Yes. Top-up packs never expire while your plan is active: 1,000 credits for $12, 5,000 for $50, or 20,000 for $180." },
-  { q: "Need more seats?", a: "Extra seats are $9 per seat / month on Studio and Agency. Starter stays single-seat." },
+  { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. Every run shows its cost in the app, so a busy month never surprises you." },
+  { q: "Can I pay annually?", a: "Annual billing with 2 months free is coming soon. Today every plan is month to month, and you can switch or cancel any month." },
+  { q: "Can I top up credits?", a: "Top-up packs are coming soon. Today, upgrading to a higher plan is the way to get more credits right away." },
+  { q: "Need more seats?", a: "Extra seats are coming soon. For now each plan includes the seats listed above." },
   { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license. Self-hosting is free; the cloud plans above are the paid product." },
   { q: "Is my agency's data shared?", a: "No. Each agency is an isolated workspace with its own agents, memory and ledger. Your client data is never used to train models." },
-  { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade or top up and they resume exactly where they stopped." },
+  { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade and they resume exactly where they stopped." },
 ];
 
 export default function Pricing() {

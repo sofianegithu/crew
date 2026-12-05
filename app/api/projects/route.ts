@@ -6,6 +6,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL } from "@/lib/agents/starter-library";
 import { planCrew, fallbackCrew, PlannedAgent } from "@/lib/agents/auto-assign";
 import { RegistryModel } from "@/lib/llm/adapter";
+import { projectLimitFor } from "@/lib/guards";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,22 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: "Project name is required" }, { status: 400 });
   if (creditCap !== null && !Number.isFinite(creditCap)) {
     return NextResponse.json({ error: "Credit cap must be a number" }, { status: 400 });
+  }
+
+  // Plan limit on active projects (matches the pricing page).
+  const admin0 = getAdminSupabase();
+  const { data: agencyRow } = await admin0.from("agencies").select("plan").eq("id", member.agency_id).single();
+  const plan = (agencyRow?.plan as string | undefined) ?? "pilot";
+  const limit = projectLimitFor(plan);
+  const { count: projectCount } = await admin0
+    .from("projects")
+    .select("id", { count: "exact", head: true })
+    .eq("agency_id", member.agency_id);
+  if ((projectCount ?? 0) >= limit) {
+    return NextResponse.json({ error: plan === "pilot"
+      ? `The free Starter plan includes ${limit} project. Upgrade to Studio for up to 5.`
+      : `Your plan includes ${limit} active projects. Archive one or upgrade to Agency.`
+    }, { status: 403 });
   }
 
   // 1. project (RLS: managers may insert)
