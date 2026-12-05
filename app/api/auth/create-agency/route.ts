@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { hashIp, isDisposableEmail, isConsumerDomain, seatsFor, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
+import { hashIp, isConsumerDomain, seatsFor, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
+import { checkSignupEmail, canonicalEmail } from "@/lib/email-guards";
 
 export const runtime = "nodejs";
 
@@ -69,7 +70,8 @@ export async function POST(req: Request) {
   if (!confirmedAt) {
     return NextResponse.json({ error: "Please verify your email address first, then come back to create your workspace." }, { status: 403 });
   }
-  if (isDisposableEmail(user.email)) return NextResponse.json({ error: "Please sign up with a work email address." }, { status: 400 });
+  const emailCheck = await checkSignupEmail(user.email ?? "");
+  if (!emailCheck.ok) return NextResponse.json({ error: emailCheck.message }, { status: 400 });
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const ipHash = await hashIp(ip);
   const emailDomain = user.email?.split("@")[1]?.toLowerCase() ?? null;
@@ -88,6 +90,16 @@ export async function POST(req: Request) {
   }
   if ((domainUsed ?? 0) > 0) {
     return NextResponse.json({ error: "A free workspace already exists for this email domain. Ask its owner to invite you, or start a paid plan." }, { status: 409 });
+  }
+  // Alias dedupe: the same mailbox (gmail dots/plus-tags, plus-tags elsewhere) only gets one free workspace.
+  const canonical = canonicalEmail(user.email ?? "");
+  const { data: domainMembers } = await admin
+    .from("members")
+    .select("email")
+    .ilike("email", `%@${emailCheck.domain}`)
+    .limit(500);
+  if ((domainMembers ?? []).some((m) => canonicalEmail(m.email ?? "") === canonical)) {
+    return NextResponse.json({ error: "A free workspace already exists for this email address. Sign in instead, or ask its owner to invite you." }, { status: 409 });
   }
   const source = /(?:^|;\s*)cd_src=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1];
   await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null, source: source ? decodeURIComponent(source).slice(0, 60) : "direct" });

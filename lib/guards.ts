@@ -49,16 +49,6 @@ export const isConsumerDomain = (domain: string) => CONSUMER_DOMAINS.has(domain)
 export const CFAI_FREE_NEURONS_DAILY = 10_000;
 export const CFAI_FREE_HEADROOM = 0.8;
 
-const DISPOSABLE = new Set([
-  "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com",
-  "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com", "throwawaymail.com", "maildrop.cc",
-]);
-
-export function isDisposableEmail(email: string | null | undefined): boolean {
-  const d = (email ?? "").split("@")[1]?.toLowerCase();
-  return !!d && DISPOSABLE.has(d);
-}
-
 export const MAX_NEW_AGENCIES_PER_IP_PER_DAY = 3;
 
 export async function hashIp(ip: string): Promise<string> {

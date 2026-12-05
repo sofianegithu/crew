@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AuthFrame, Field } from "@/components/landing/auth-card";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/auth/turnstile";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
 
 function SignupForm() {
   const router = useRouter();
@@ -52,6 +53,12 @@ function SignupForm() {
 
   return (
     <AuthFrame buddy="show" title={inviteToken ? "Join your agency" : "Create your agency"} sub={inviteToken ? "Accept the invite and join the workspace." : "One minute to your first digital crew."}>
+      {!inviteToken && (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      )}
       <form onSubmit={onSubmit} className="space-y-4">
         {!inviteToken && <Field id="agency" label="Agency name" required value={agency} onChange={(e) => setAgency(e.target.value)} placeholder="e.g. Lighthouse Events" />}
         <Field id="name" label="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
