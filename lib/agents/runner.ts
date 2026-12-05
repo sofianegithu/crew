@@ -3,8 +3,8 @@ import { Block } from "../blocks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { fetchChannelContext } from "@/lib/connectors/context";
-import { limitsFor } from "@/lib/guards";
-import { searchForAgent, renderWebResults, webSearchEnabled } from "@/lib/search/web";
+import { limitsFor, dailyUsdCapFor } from "@/lib/guards";
+import { searchForAgent, renderWebResults, webSearchEnabled, SEARCH_CREDITS } from "@/lib/search/web";
 import { isSelfHosted } from "@/lib/deployment";
 import { IDENTITY_RULE, sanitizeDeep, sanitizeIdentity } from "./identity-guard";
 import { modelsForPlan, freeCapacityFull } from "@/lib/llm/router";
@@ -180,6 +180,23 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     await postSystem(admin, agent, "Free capacity is full for today. It resets at 00:00 UTC, or upgrade to keep going now.");
     return { runId: "", status: "blocked_cap" };
   }
+  // hard per-workspace daily dollar cap on real provider cost
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const { data: usdRows } = await admin
+    .from("runs")
+    .select("cost_usd")
+    .eq("agency_id", agent.agency_id)
+    .gte("started_at", dayStart.toISOString())
+    .limit(2000);
+  const usdToday = (usdRows ?? []).reduce((s, r) => s + Number((r as { cost_usd?: number }).cost_usd ?? 0), 0);
+  const usdCap = dailyUsdCapFor(plan);
+  if (usdToday >= usdCap) {
+    await postSystem(admin, agent, plan === "pilot"
+      ? "Today's free usage cap is reached. It resets at 00:00 UTC, or upgrade to keep going now."
+      : "Today's usage cap for your plan is reached. It resets at 00:00 UTC.");
+    return { runId: "", status: "blocked_cap" };
+  }
   const modelChain = await modelsForPlan(admin, plan, regModel);
 
   // create the run row + reserve credits
@@ -205,13 +222,18 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     // Optional web lookup (flagged): only the person's own words are sent as the query.
     let web = "";
     let webSources: { title: string; url: string }[] = [];
+    let searchCredits = 0;
     if (depth === 0) {
       const { data: trig } = await admin.from("events").select("body, kind").eq("id", triggerEventId).maybeSingle();
       if (trig && trig.kind === "message") {
         // Live status for the room: the presence route reads this while the run is open.
         if (webSearchEnabled()) await admin.from("runs").update({ error: "phase:searching" }).eq("id", run.id);
         const found = await searchForAgent(admin, agent.agency_id, plan, String(trig.body ?? ""));
-        if (found) { web = `\n\n${renderWebResults(found)}`; webSources = found.results.map((r) => ({ title: r.title, url: r.url })); }
+        if (found) {
+          web = `\n\n${renderWebResults(found)}`;
+          webSources = found.results.map((r) => ({ title: r.title, url: r.url }));
+          searchCredits = SEARCH_CREDITS;
+        }
         await admin.from("runs").update({ error: "phase:writing" }).eq("id", run.id);
       }
     }
@@ -222,17 +244,17 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     // Try the plan's models in order; the first that answers wins.
     let usedModel = modelChain[0];
     let result;
-    let lastErr: unknown;
+    const chainErrs: string[] = [];
     for (const m of modelChain) {
       try {
         result = await callModel(m, messages);
         usedModel = m;
         break;
       } catch (err) {
-        lastErr = err;
+        chainErrs.push(`${m.id}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200));
       }
     }
-    if (!result) throw lastErr ?? new Error("no model available");
+    if (!result) throw new Error(chainErrs.join(" | ") || "no model available");
 
     let parsed: z.infer<typeof AgentReply> | null = null;
     const rawText = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -335,7 +357,7 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
       .single();
 
     await admin.rpc("settle_credits", {
-      p_agency: agent.agency_id, p_project: projectId, p_reserved: reserve, p_actual: credits, p_run: run.id,
+      p_agency: agent.agency_id, p_project: projectId, p_reserved: reserve, p_actual: credits + searchCredits, p_run: run.id,
     });
     await admin.from("runs").update({
       status: "done", model_id: usedModel.id, tokens_in: result.tokensIn, tokens_out: result.tokensOut,

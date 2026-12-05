@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { hashIp, isDisposableEmail, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
+import { hashIp, isDisposableEmail, isConsumerDomain, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
 
 export const runtime = "nodejs";
 
-const PILOT_GRANT_CREDITS = 500;
+const PILOT_GRANT_CREDITS = 150;
 
 /**
  * After supabase.auth.signUp on the client: create the agency + first manager
@@ -54,17 +54,30 @@ export async function POST(req: Request) {
   const agencyName = String(body.agencyName ?? "").trim().slice(0, 120);
   if (!agencyName) return NextResponse.json({ error: "Agency name is required" }, { status: 400 });
 
-  // Free signup abuse guards: no disposable email domains, and a cap on new workspaces per IP per day.
+  // Free signup abuse guards: verified email, no disposable domains, one free workspace per email domain and per device.
+  const confirmedAt = (user as { email_confirmed_at?: string | null }).email_confirmed_at ?? null;
+  if (!confirmedAt) {
+    return NextResponse.json({ error: "Please verify your email address first, then come back to create your workspace." }, { status: 403 });
+  }
   if (isDisposableEmail(user.email)) return NextResponse.json({ error: "Please sign up with a work email address." }, { status: 400 });
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const ipHash = await hashIp(ip);
-  const { count: recent } = await admin
-    .from("signup_log")
-    .select("id", { count: "exact", head: true })
-    .eq("ip_hash", ipHash)
-    .gte("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+  const emailDomain = user.email?.split("@")[1]?.toLowerCase() ?? null;
+  const [{ count: recent }, { count: deviceUsed }, { count: domainUsed }] = await Promise.all([
+    admin.from("signup_log").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
+    admin.from("signup_log").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash),
+    emailDomain && !isConsumerDomain(emailDomain)
+      ? admin.from("signup_log").select("id", { count: "exact", head: true }).eq("email_domain", emailDomain)
+      : Promise.resolve({ count: 0 }),
+  ]);
   if ((recent ?? 0) >= MAX_NEW_AGENCIES_PER_IP_PER_DAY) {
     return NextResponse.json({ error: "Too many new workspaces from this network today. Try again tomorrow." }, { status: 429 });
+  }
+  if ((deviceUsed ?? 0) > 0) {
+    return NextResponse.json({ error: "A free workspace was already created from this device. Upgrade that workspace, or contact us for a second one." }, { status: 409 });
+  }
+  if ((domainUsed ?? 0) > 0) {
+    return NextResponse.json({ error: "A free workspace already exists for this email domain. Ask its owner to invite you, or start a paid plan." }, { status: 409 });
   }
   const source = /(?:^|;\s*)cd_src=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1];
   await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null, source: source ? decodeURIComponent(source).slice(0, 60) : "direct" });

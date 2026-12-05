@@ -16,6 +16,23 @@ export function limitsFor(plan: string | null | undefined): PlanLimits {
   return PLAN_LIMITS[plan ?? "pilot"] ?? PLAN_LIMITS.pilot;
 }
 
+/** Hard per-workspace daily spend caps in USD of real provider cost (UTC day). A run is refused once the day's cost reaches the cap. */
+export const PLAN_DAILY_USD_CAP: Record<string, number> = {
+  pilot: 0.10,
+  studio: 2.00,
+  agency: 6.00,
+};
+
+export function dailyUsdCapFor(plan: string | null | undefined): number {
+  return PLAN_DAILY_USD_CAP[plan ?? "pilot"] ?? PLAN_DAILY_USD_CAP.pilot;
+}
+
+/** Consumer mailbox providers: the one-free-workspace-per-domain rule does not apply to these (the per-device rule still does). */
+const CONSUMER_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com",
+]);
+export const isConsumerDomain = (domain: string) => CONSUMER_DOMAINS.has(domain);
+
 /** Share of the daily free Workers AI allocation (10,000 neurons) we let free accounts use before they overflow to the paid-cheap model. */
 export const CFAI_FREE_NEURONS_DAILY = 10_000;
 export const CFAI_FREE_HEADROOM = 0.8;

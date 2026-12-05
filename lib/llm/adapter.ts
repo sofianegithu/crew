@@ -28,13 +28,15 @@ export interface RegistryModel {
 
 export const CREDIT_USD = 0.01; // one credit = $0.01
 
+export const MIN_CREDITS_PER_REPLY = 0.05;
+
 export function creditsFor(model: RegistryModel, tokensIn: number, tokensOut: number): number {
   const usd =
     (tokensIn / 1_000_000) * model.input_usd_per_mtok +
     (tokensOut / 1_000_000) * model.output_usd_per_mtok;
-  const markedUp = usd * model.credit_markup;
-  // Free models still meter at a floor so caps and gauges behave like production.
-  const credits = Math.max(markedUp / CREDIT_USD, (tokensIn + tokensOut) / 1000);
+  // Real-cost metering: provider cost times the registry markup (kept inside the 3-5x rule).
+  // A small per-reply minimum keeps free models metered so caps and gauges still behave.
+  const credits = Math.max((usd * model.credit_markup) / CREDIT_USD, MIN_CREDITS_PER_REPLY);
   return Math.round(credits * 100) / 100;
 }
 
