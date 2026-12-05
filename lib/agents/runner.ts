@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { fetchChannelContext } from "@/lib/connectors/context";
 import { limitsFor } from "@/lib/guards";
+import { searchForAgent, renderWebResults } from "@/lib/search/web";
 import { isSelfHosted } from "@/lib/deployment";
 import { IDENTITY_RULE, sanitizeDeep, sanitizeIdentity } from "./identity-guard";
 import { modelsForPlan, freeCapacityFull } from "@/lib/llm/router";
@@ -198,9 +199,18 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
 
   try {
     const ctx = await buildContext(admin, projectId);
+    // Optional web lookup (flagged): only the person's own words are sent as the query.
+    let web = "";
+    if (depth === 0) {
+      const { data: trig } = await admin.from("events").select("body, kind").eq("id", triggerEventId).maybeSingle();
+      if (trig && trig.kind === "message") {
+        const found = await searchForAgent(admin, agent.agency_id, plan, String(trig.body ?? ""));
+        if (found) web = `\n\n${renderWebResults(found)}`;
+      }
+    }
     const messages: ChatMessage[] = [
       { role: "system", content: `${agent.instructions}\n\nYou are "${agent.name}" (${agent.department}) on project "${project?.name ?? ""}".\n\n${REPLY_FORMAT}${isSelfHosted() ? "" : `\n\n${IDENTITY_RULE}`}` },
-      { role: "user", content: renderContext(ctx) },
+      { role: "user", content: renderContext(ctx) + web },
     ];
     // Try the plan's models in order; the first that answers wins.
     let usedModel = modelChain[0];
