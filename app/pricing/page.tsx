@@ -12,12 +12,12 @@ const tiers = [
   },
   {
     name: "Studio", price: "$49", per: "per agency / month",
-    features: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"],
+    features: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Multiple managers & roles", "Recap PDF & budget XLSX exports", "Email support"],
     cta: { label: "Start with Studio", href: "/signup" }, hot: true,
   },
   {
     name: "Agency", price: "$149", per: "per agency / month",
-    features: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Priority support", "Multiple managers & roles"],
+    features: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Everything in Studio"],
     cta: { label: "Talk to us", href: "mailto:help@eventech.cloud?subject=Cuedelta%20Agency%20plan" }, hot: false,
   },
 ];
@@ -29,7 +29,7 @@ const faqs = [
   { q: "Need more seats?", a: "Extra seats are coming soon. For now each plan includes the seats listed above." },
   { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license. Self-hosting is free; the cloud plans above are the paid product." },
   { q: "Is my agency's data shared?", a: "No. Each agency is an isolated workspace with its own agents, memory and ledger. Your client data is never used to train models." },
-  { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade and they resume exactly where they stopped." },
+  { q: "What happens when I run out of credits?", a: "Agents pause and post a note in the project room so nothing gets lost. After you upgrade, mention the agent again and it picks up from the room's context." },
 ];
 
 export default function Pricing() {

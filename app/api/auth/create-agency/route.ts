@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { hashIp, isDisposableEmail, isConsumerDomain, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
+import { hashIp, isDisposableEmail, isConsumerDomain, seatsFor, MAX_NEW_AGENCIES_PER_IP_PER_DAY } from "@/lib/guards";
 
 export const runtime = "nodejs";
 
@@ -38,6 +38,16 @@ export async function POST(req: Request) {
     }
     if (invite.email && user.email && invite.email.toLowerCase() !== user.email.toLowerCase()) {
       return NextResponse.json({ error: "This invite was sent to a different email" }, { status: 400 });
+    }
+    // Re-check the seat cap at accept time: the plan may have filled up since the invite was sent.
+    const { data: inviteAgency } = await admin.from("agencies").select("plan").eq("id", invite.agency_id).single();
+    const seats = seatsFor((inviteAgency?.plan as string | undefined) ?? "pilot");
+    const { count: memberCount } = await admin
+      .from("members")
+      .select("id", { count: "exact", head: true })
+      .eq("agency_id", invite.agency_id);
+    if ((memberCount ?? 0) >= seats) {
+      return NextResponse.json({ error: "This workspace's seats are full. Ask its manager about upgrading." }, { status: 403 });
     }
     const { error: mErr } = await admin.from("members").insert({
       agency_id: invite.agency_id,
