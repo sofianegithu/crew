@@ -41,7 +41,7 @@ export function Buddy({ kind, state, size = 120, className = "" }: { kind: Kind;
       <span className="absolute left-1/2 bottom-[2%] h-[6%] w-[52%] rounded-[50%] bg-black/25 blur-[6px] bd-shadow" style={{ animation: `bd-shadow ${busy ? 0.95 : happy ? 1.5 : 3.4}s ease-in-out ${d}s infinite` }} />
       <div className="absolute inset-0 bd-body" style={{ animation: body }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/buddies/${kind}.webp`} alt="" width={760} height={760} className="absolute inset-0 w-full h-full select-none" draggable={false} />
+        <img src={`/buddies/${kind}.webp`} alt="" width={760} height={760} className="absolute inset-0 w-full h-full select-none" style={kind === "comms" ? { filter: "hue-rotate(14deg) saturate(.92) brightness(1.04)" } : undefined} draggable={false} />
         <svg viewBox="0 0 760 760" className="absolute inset-0 w-full h-full overflow-visible">
           <ellipse cx={f.x - f.gap - 38 * f.s} cy={my - 12 * f.s} rx={24 * f.s} ry={14 * f.s} fill="#ff2d55" opacity={happy ? 0.38 : 0.24} />
           <ellipse cx={f.x + f.gap + 38 * f.s} cy={my - 12 * f.s} rx={24 * f.s} ry={14 * f.s} fill="#ff2d55" opacity={happy ? 0.38 : 0.24} />

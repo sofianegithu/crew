@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -8,6 +9,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { supabase, user, member } = await getSessionContext();
   if (!user || !member) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (member.role !== "manager") return NextResponse.json({ error: "Managers build agents" }, { status: 403 });
+
+  // Custom agents are a paid-plan feature (pricing page: Studio and up).
+  const { data: agencyRow } = await getAdminSupabase().from("agencies").select("plan").eq("id", member.agency_id).single();
+  const plan = (agencyRow?.plan as string | undefined) ?? "pilot";
+  if (plan === "pilot") {
+    return NextResponse.json({ error: "Custom agents are part of Studio. Upgrade to build your own." }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim().slice(0, 80);

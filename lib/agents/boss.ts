@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getAdminSupabase } from "@/lib/supabase/admin";
+import { isSelfHosted } from "@/lib/deployment";
 import { callModel, creditsFor, estimateCredits, type ChatMessage, type RegistryModel } from "@/lib/llm/adapter";
+import { modelsForPlan } from "@/lib/llm/router";
 
 const BossCards = z.object({
   cards: z
@@ -43,6 +45,8 @@ export async function runBossReview(payload: BossPayload) {
     .single();
   if (!model) return;
   const regModel = model as RegistryModel;
+  const { data: agencyRow } = await admin.from("agencies").select("plan").eq("id", boss.agency_id).single();
+  const chain = await modelsForPlan(admin, (agencyRow?.plan as string | undefined) ?? "pilot", regModel);
 
   const [{ data: events }, { data: memory }, { data: openCards }] = await Promise.all([
     admin.from("events").select("kind, body, department, created_at").eq("project_id", projectId).order("id", { ascending: false }).limit(40),
@@ -66,7 +70,7 @@ export async function runBossReview(payload: BossPayload) {
     .single();
   if (!run) return;
 
-  const reserve = estimateCredits(regModel, 8000);
+  const reserve = estimateCredits(chain[0], 8000);
   const { data: reserved } = await admin.rpc("reserve_credits", {
     p_agency: boss.agency_id, p_project: projectId, p_amount: reserve, p_run: run.id,
   });
@@ -76,7 +80,19 @@ export async function runBossReview(payload: BossPayload) {
   }
 
   try {
-    const result = await callModel(regModel, messages);
+    let result: Awaited<ReturnType<typeof callModel>> | null = null;
+    let usedModel = chain[0];
+    const chainErrs: string[] = [];
+    for (const m of chain) {
+      try {
+        result = await callModel(m, messages);
+        usedModel = m;
+        break;
+      } catch (err) {
+        chainErrs.push(`${m.id}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200));
+      }
+    }
+    if (!result) throw new Error(chainErrs.join(" | ") || "no model available");
     let parsed: z.infer<typeof BossCards> = { cards: [] };
     {
       const rawText = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -158,19 +174,19 @@ export async function runBossReview(payload: BossPayload) {
     if (parsed.cards.length === 0) {
       await admin.from("runs").update({ error: `no cards; raw: ${result.text.slice(0, 400)}` }).eq("id", run.id);
     }
-    const credits = creditsFor(regModel, result.tokensIn, result.tokensOut);
+    const credits = creditsFor(usedModel, result.tokensIn, result.tokensOut);
     await admin.rpc("settle_credits", {
       p_agency: boss.agency_id, p_project: projectId, p_reserved: reserve, p_actual: credits, p_run: run.id,
     });
     await admin.from("runs").update({
-      status: "done", tokens_in: result.tokensIn, tokens_out: result.tokensOut,
+      status: "done", model_id: usedModel.id, tokens_in: result.tokensIn, tokens_out: result.tokensOut,
       cost_usd: result.costUsd, credits_charged: credits, finished_at: new Date().toISOString(),
     }).eq("id", run.id);
 
     if (parsed.summary && parsed.cards.length) {
       await admin.from("events").insert({
         agency_id: boss.agency_id, project_id: projectId, kind: "agent_output",
-        author_agent: boss.id, department: "boss", body: parsed.summary, model_id: model.id, credits,
+        author_agent: boss.id, department: "boss", body: parsed.summary, model_id: isSelfHosted() ? model.id : null, credits,
       });
     }
   } catch (e) {

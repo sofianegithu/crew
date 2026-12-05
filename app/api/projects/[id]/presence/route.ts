@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const [{ data: runs }, { data: jobs }] = await Promise.all([
     admin
       .from("runs")
-      .select("agent_id")
+      .select("agent_id, error")
       .eq("project_id", projectId)
       .eq("status", "running")
       .gte("started_at", since),
@@ -27,7 +27,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       .eq("payload->>projectId", projectId),
   ]);
 
-  const running = [...new Set((runs ?? []).map((r) => r.agent_id as string))];
+  const live = (runs ?? []).filter((r) => r.error !== "stopped");
+  const running = [...new Set(live.map((r) => r.agent_id as string))];
+  // Live phase while a run is open ("phase:searching" or "phase:writing"); the runner clears it when done.
+  const phases: Record<string, string> = {};
+  for (const r of live) if (typeof r.error === "string" && r.error.startsWith("phase:")) phases[r.agent_id as string] = r.error.slice(6);
   const queued = [
     ...new Set(
       (jobs ?? [])
@@ -35,5 +39,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         .filter((x): x is string => !!x)
     ),
   ];
-  return NextResponse.json({ running, queued });
+  return NextResponse.json({ running, queued, phases });
 }

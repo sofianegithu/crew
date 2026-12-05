@@ -1,4 +1,5 @@
 import { getSessionContext } from "@/lib/supabase/server";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "xlsx";
 
@@ -12,6 +13,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id: projectId } = await params;
   const { supabase, user, member } = await getSessionContext();
   if (!user || !member) return Response.json({ error: "Not signed in" }, { status: 401 });
+
+  // Exports are a paid-plan feature (pricing page: Studio and up).
+  const { data: agencyRow } = await getAdminSupabase().from("agencies").select("plan").eq("id", member.agency_id).single();
+  if (((agencyRow?.plan as string | undefined) ?? "pilot") === "pilot") {
+    return Response.json({ error: "Exports are part of Studio. Upgrade to download recaps and budgets." }, { status: 403 });
+  }
 
   const type = new URL(req.url).searchParams.get("type") ?? "recap";
   const { data: project } = await supabase.from("projects").select("id, name, event_type, created_at").eq("id", projectId).single();

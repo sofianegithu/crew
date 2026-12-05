@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthFrame, Field } from "@/components/landing/auth-card";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/auth/turnstile";
 
 function SignupForm() {
   const router = useRouter();
@@ -16,13 +17,19 @@ function SignupForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const onToken = useCallback((t: string | null) => setCaptcha(t), []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError("Please complete the check below.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const supabase = getBrowserSupabase();
-    const { error: signUpError } = await supabase.auth.signUp({ email, password });
+    const { error: signUpError } = await supabase.auth.signUp({ email, password, options: captcha ? { captchaToken: captcha } : undefined });
     if (signUpError) {
       setBusy(false);
       setError(signUpError.message);
@@ -50,6 +57,7 @@ function SignupForm() {
         <Field id="name" label="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
         <Field id="email" label="Work email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field id="password" label="Password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Turnstile onToken={onToken} />
         {error && <p role="alert" className="mx-err">{error}</p>}
         <button type="submit" disabled={busy} className="mx-btn">{busy ? "Setting up..." : inviteToken ? "Join workspace" : "Create workspace"}</button>
       </form>

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { drainJobs } from "@/lib/jobs/drain";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL } from "@/lib/agents/starter-library";
 import { planCrew, fallbackCrew, PlannedAgent } from "@/lib/agents/auto-assign";
 import { RegistryModel } from "@/lib/llm/adapter";
+import { projectLimitFor } from "@/lib/guards";
 
 export const runtime = "nodejs";
 
@@ -23,6 +26,22 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: "Project name is required" }, { status: 400 });
   if (creditCap !== null && !Number.isFinite(creditCap)) {
     return NextResponse.json({ error: "Credit cap must be a number" }, { status: 400 });
+  }
+
+  // Plan limit on active projects (matches the pricing page).
+  const admin0 = getAdminSupabase();
+  const { data: agencyRow } = await admin0.from("agencies").select("plan").eq("id", member.agency_id).single();
+  const plan = (agencyRow?.plan as string | undefined) ?? "pilot";
+  const limit = projectLimitFor(plan);
+  const { count: projectCount } = await admin0
+    .from("projects")
+    .select("id", { count: "exact", head: true })
+    .eq("agency_id", member.agency_id);
+  if ((projectCount ?? 0) >= limit) {
+    return NextResponse.json({ error: plan === "pilot"
+      ? `The free Starter plan includes ${limit} project. Upgrade to Studio for up to 5.`
+      : `Your plan includes ${limit} active projects. Archive one or upgrade to Agency.`
+    }, { status: 403 });
   }
 
   // 1. project (RLS: managers may insert)
@@ -93,10 +112,43 @@ export async function POST(req: Request) {
     agency_id: member.agency_id,
     project_id: project.id,
     kind: "system",
-    body: `Project created. ${autoAssigned ? (usedStarterFallback ? "Auto-assign was unavailable, so the standard starter crew was used: " : "Crew auto-assigned from the brief: ") : "Crew: "}${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
+    body: `Project created. ${autoAssigned && !usedStarterFallback ? "Crew picked from your brief: " : "Your crew: "}${picked.map((a) => a.name).join(", ") || "no department agents"} + Boss. ${
       brief.trim() ? "Brief saved to shared memory." : "No brief yet - paste one in Memory."
     }`,
   });
+
+  // 6. first run, so the room is never empty: the lead department agent drafts a starter plan and a first decision card.
+  if (brief.trim()) {
+    try {
+      const { data: made } = await admin.from("agents").select("id, department").eq("project_id", project.id).neq("department", "boss").order("created_at", { ascending: true });
+      const lead = (made ?? []).find((a) => a.department === "creative") ?? (made ?? [])[0];
+      if (lead) {
+        const { data: ev } = await admin
+          .from("events")
+          .insert({
+            agency_id: member.agency_id,
+            project_id: project.id,
+            kind: "message",
+            author_member: member.id,
+            body: "Kickoff: read the brief and give me a short starter plan (3 to 5 bullets), then raise one decision card with your recommendation for the first thing I should approve.",
+            mentions: [],
+          })
+          .select("id")
+          .single();
+        if (ev) {
+          await admin.from("jobs").insert({ kind: "agent_run", payload: { projectId: project.id, agentId: lead.id, triggerEventId: ev.id, depth: 0 } });
+          try {
+            const { ctx } = await getCloudflareContext({ async: true });
+            ctx.waitUntil(drainJobs(3));
+          } catch {
+            void drainJobs(3);
+          }
+        }
+      }
+    } catch {
+      // the first run is a nicety; project creation must never fail because of it
+    }
+  }
 
   return NextResponse.json({ ok: true, projectId: project.id });
 }

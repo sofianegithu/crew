@@ -28,13 +28,15 @@ export interface RegistryModel {
 
 export const CREDIT_USD = 0.01; // one credit = $0.01
 
+export const MIN_CREDITS_PER_REPLY = 0.05;
+
 export function creditsFor(model: RegistryModel, tokensIn: number, tokensOut: number): number {
   const usd =
     (tokensIn / 1_000_000) * model.input_usd_per_mtok +
     (tokensOut / 1_000_000) * model.output_usd_per_mtok;
-  const markedUp = usd * model.credit_markup;
-  // Free models still meter at a floor so caps and gauges behave like production.
-  const credits = Math.max(markedUp / CREDIT_USD, (tokensIn + tokensOut) / 1000);
+  // Real-cost metering: provider cost times the registry markup (kept inside the 3-5x rule).
+  // A small per-reply minimum keeps free models metered so caps and gauges still behave.
+  const credits = Math.max((usd * model.credit_markup) / CREDIT_USD, MIN_CREDITS_PER_REPLY);
   return Math.round(credits * 100) / 100;
 }
 
@@ -88,10 +90,50 @@ async function callOpenRouter(model: RegistryModel, messages: ChatMessage[]): Pr
   return { text, tokensIn, tokensOut, costUsd };
 }
 
+async function callDeepSeek(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
+  const res = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.DEEPSEEK_API_KEY!}`, "content-type": "application/json" },
+    // Thinking is on by default and would multiply output tokens; agents need a direct JSON reply.
+    body: JSON.stringify({ model: model.model_id, messages, max_tokens: 2048, thinking: { type: "disabled" } }),
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`DeepSeek ${res.status}: ${t.slice(0, 300)}`);
+  }
+  const j = await res.json();
+  const text: string = j?.choices?.[0]?.message?.content ?? "";
+  const tokensIn: number = j?.usage?.prompt_tokens ?? 0;
+  const tokensOut: number = j?.usage?.completion_tokens ?? 0;
+  const costUsd =
+    (tokensIn / 1e6) * model.input_usd_per_mtok + (tokensOut / 1e6) * model.output_usd_per_mtok;
+  return { text, tokensIn, tokensOut, costUsd };
+}
+
+/** NVIDIA NIM (OpenAI-compatible). Free/trial endpoint: best-effort overflow only, behind ENABLE_NVIDIA_FALLBACK. */
+async function callNvidia(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
+  const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.NVIDIA_API_KEY!}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: model.model_id, messages, max_tokens: 3000 }),
+    signal: AbortSignal.timeout(55000),
+  });
+  if (!res.ok) throw new Error(`NVIDIA ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const j = await res.json();
+  const text: string = j?.choices?.[0]?.message?.content ?? "";
+  const tokensIn: number = j?.usage?.prompt_tokens ?? 0;
+  const tokensOut: number = j?.usage?.completion_tokens ?? 0;
+  return { text, tokensIn, tokensOut, costUsd: 0 };
+}
+
 export async function callModel(model: RegistryModel, messages: ChatMessage[]): Promise<LlmResult> {
   switch (model.provider) {
     case "cfai":
       return callCloudflareAI(model, messages);
+    case "deepseek":
+      return callDeepSeek(model, messages);
+    case "nvidia":
+      return callNvidia(model, messages);
     case "openrouter":
       return callOpenRouter(model, messages);
     default:

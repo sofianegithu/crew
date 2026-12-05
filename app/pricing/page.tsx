@@ -7,26 +7,29 @@ export const metadata = { title: "Pricing - Cuedelta" };
 const tiers = [
   {
     name: "Starter", price: "Free", per: "forever, for your first event",
-    features: ["1 project", "Starter crew of 5 agents", "500 credits / month", "Today inbox & work board", "Shared memory"],
+    features: ["1 project", "A starter crew of up to 5 agents", "150 starting credits", "1 seat", "Verified work email", "Today inbox & work board", "Shared memory"],
     cta: { label: "Start free", href: "/signup" }, hot: false,
   },
   {
     name: "Studio", price: "$49", per: "per agency / month",
-    features: ["5 active projects", "5,000 credits / month", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"],
+    features: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"],
     cta: { label: "Start with Studio", href: "/signup" }, hot: true,
   },
   {
     name: "Agency", price: "$149", per: "per agency / month",
-    features: ["Unlimited projects", "20,000 credits / month", "Priority support", "Multiple managers & roles", "Self-host & enterprise options"],
+    features: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Priority support", "Multiple managers & roles"],
     cta: { label: "Talk to us", href: "mailto:help@eventech.cloud?subject=Cuedelta%20Agency%20plan" }, hot: false,
   },
 ];
 
 const faqs = [
   { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. Every run shows its cost in the app, so a busy month never surprises you." },
-  { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license, with a commercial license for paid self-hosted and enterprise features. Talk to us at help@eventech.cloud." },
+  { q: "Can I pay annually?", a: "Annual billing with 2 months free is coming soon. Today every plan is month to month, and you can switch or cancel any month." },
+  { q: "Can I top up credits?", a: "Top-up packs are coming soon. Today, upgrading to a higher plan is the way to get more credits right away." },
+  { q: "Need more seats?", a: "Extra seats are coming soon. For now each plan includes the seats listed above." },
+  { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license. Self-hosting is free; the cloud plans above are the paid product." },
   { q: "Is my agency's data shared?", a: "No. Each agency is an isolated workspace with its own agents, memory and ledger. Your client data is never used to train models." },
-  { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade or top up and they resume exactly where they stopped." },
+  { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade and they resume exactly where they stopped." },
 ];
 
 export default function Pricing() {

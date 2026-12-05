@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, AlertTriangle } from "lucide-react";
 import { getSessionContext } from "@/lib/supabase/server";
+import { AgentAvatar } from "@/components/room/agent-avatar";
 
 export default async function ProjectsDashboard() {
   const { supabase, member } = await getSessionContext();
@@ -13,11 +14,20 @@ export default async function ProjectsDashboard() {
     .order("created_at", { ascending: false });
 
   const projectIds = (projects ?? []).map((p) => p.id);
-  const { data: openCards } = projectIds.length
-    ? await supabase.from("cards").select("project_id").in("project_id", projectIds).eq("kind", "risk").eq("status", "open")
-    : { data: [] as { project_id: string }[] };
-  const riskCount = new Map<string, number>();
-  for (const c of openCards ?? []) riskCount.set(c.project_id, (riskCount.get(c.project_id) ?? 0) + 1);
+  const [{ data: openCards }, { data: agents }] = projectIds.length
+    ? await Promise.all([
+        supabase.from("cards").select("project_id, kind").in("project_id", projectIds).eq("status", "open"),
+        supabase.from("agents").select("project_id, name, department").in("project_id", projectIds).order("created_at", { ascending: true }),
+      ])
+    : [{ data: [] as { project_id: string; kind: string }[] }, { data: [] as { project_id: string; name: string; department: string }[] }];
+  const decisions = new Map<string, number>();
+  const risks = new Map<string, number>();
+  for (const c of openCards ?? []) {
+    decisions.set(c.project_id, (decisions.get(c.project_id) ?? 0) + 1);
+    if (c.kind === "risk") risks.set(c.project_id, (risks.get(c.project_id) ?? 0) + 1);
+  }
+  const crew = new Map<string, { name: string; department: string }[]>();
+  for (const a of agents ?? []) crew.set(a.project_id, [...(crew.get(a.project_id) ?? []), { name: a.name, department: a.department }]);
 
   return (
     <div className="p-6 md:p-10 max-w-5xl mx-auto w-full">
@@ -60,15 +70,24 @@ export default async function ProjectsDashboard() {
                     <h2 className="font-medium truncate">{p.name}</h2>
                     <p className="text-xs text-faint mt-1 capitalize">{p.event_type.replaceAll("_", " ")}</p>
                   </div>
-                  {(riskCount.get(p.id) ?? 0) > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-[var(--warn)] shrink-0">
-                      <AlertTriangle size={13} /> {riskCount.get(p.id)}
+                  {(risks.get(p.id) ?? 0) > 0 && (
+                    <span className="flex items-center gap-1 text-xs text-[var(--warn)] shrink-0" title="Open risks">
+                      <AlertTriangle size={13} /> {risks.get(p.id)}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-faint mt-4">
-                  Created {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                </p>
+                <div className="flex items-center gap-1.5 mt-4" aria-label="Crew">
+                  {(crew.get(p.id) ?? []).slice(0, 6).map((a) => (
+                    <AgentAvatar key={a.name} name={a.name} department={a.department} size={30} />
+                  ))}
+                  {(crew.get(p.id) ?? []).length === 0 && <span className="text-[11px] text-faint">No crew yet</span>}
+                </div>
+                <div className="flex items-center justify-between mt-4 text-[11px] text-faint">
+                  <span>Created {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                  <span className={(decisions.get(p.id) ?? 0) > 0 ? "text-[var(--accent)] font-medium" : ""}>
+                    {(decisions.get(p.id) ?? 0) > 0 ? `${decisions.get(p.id)} waiting on you` : "Nothing waiting"}
+                  </span>
+                </div>
               </Link>
             </li>
           ))}
