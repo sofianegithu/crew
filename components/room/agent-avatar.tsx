@@ -1,28 +1,52 @@
 "use client";
 
-import { Buddy, type Kind } from "@/components/landing/buddy";
+const HUE: Record<string, string> = {
+  creative: "var(--dept-creative)",
+  budget: "var(--dept-budget)",
+  runofshow: "var(--dept-runofshow)",
+  clientcomms: "var(--dept-clientcomms)",
+  boss: "var(--dept-boss)",
+  custom: "var(--accent)",
+};
 
-const KIND: Record<string, Kind> = { creative: "creative", budget: "budget", runofshow: "show", clientcomms: "comms", boss: "boss" };
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .filter((w) => w !== "&")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
-/** Agent avatar in the landing look: the 3D clay buddy for built-in departments, a warm initials chip for custom agents. */
+/** Refined monogram avatar for every agent: quiet rounded square in the department hue. */
 export function AgentAvatar({ name, department, working = false, queued = false, size = 40 }: { name: string; department: string; working?: boolean; queued?: boolean; size?: number }) {
-  const kind = KIND[department];
-  const ring = working ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]" : queued ? "ring-1 ring-[var(--border-strong)]" : "";
-  const inner = kind ? (
-    <Buddy kind={kind} state={working ? "working" : "queued"} size={size} />
-  ) : (
+  const hue = HUE[department] ?? HUE.custom;
+  return (
     <span
-      className={`flex items-center justify-center rounded-full text-[11px] font-medium bg-[var(--accent-soft)] text-[var(--accent)] ${working ? "animate-pulse" : ""}`}
-      style={{ width: size, height: size }}
+      className="relative inline-flex shrink-0 items-center justify-center font-semibold text-white select-none"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.max(8, size * 0.28),
+        background: hue,
+        fontSize: Math.max(10, size * 0.34),
+        letterSpacing: "0.02em",
+        boxShadow: working
+          ? `0 0 0 2px var(--bg), 0 0 0 4px ${hue}`
+          : queued
+            ? `0 0 0 2px var(--bg), 0 0 0 3px var(--border-strong)`
+            : undefined,
+      }}
       aria-hidden
     >
-      {name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-    </span>
-  );
-  return (
-    <span className={`relative inline-flex shrink-0 rounded-full ${kind ? "" : ring}`} style={{ width: size, height: size }} aria-hidden>
-      {working && kind && <span className="absolute inset-[-3px] rounded-full border-2 border-[var(--accent)] opacity-60 animate-ping" />}
-      {inner}
+      {initials(name)}
+      {working && (
+        <span
+          className="absolute inset-0 animate-ping"
+          style={{ borderRadius: "inherit", border: `2px solid ${hue}`, opacity: 0.5 }}
+        />
+      )}
     </span>
   );
 }

@@ -84,26 +84,26 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           />
         </main>
 
-        <aside className="hidden lg:block w-72 shrink-0 border-l border-[var(--border)] p-4 overflow-y-auto space-y-6">
+        <aside className="hidden lg:block w-80 shrink-0 border-l border-[var(--border)] p-5 overflow-y-auto space-y-7 bg-[var(--panel)]/40">
           <section>
-            <h2 className="text-xs font-medium uppercase tracking-wide text-faint mb-2 flex items-center gap-1.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint mb-3 flex items-center gap-1.5">
               <LayoutDashboard size={13} /> Open cards
             </h2>
             {(cards ?? []).length === 0 ? (
               <p className="text-xs text-faint">No open decisions or risks.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {(cards ?? []).slice(0, 6).map((c) => (
-                  <li key={c.id} className="panel p-3">
-                    <p className="text-xs font-medium">{c.title}</p>
-                    <p className="text-[10px] text-faint mt-0.5 capitalize">{c.kind}{c.severity ? ` · ${c.severity}` : ""}</p>
+                  <li key={c.id} className="panel hairline rounded-xl p-3.5">
+                    <p className="text-xs font-medium leading-snug">{c.title}</p>
+                    <p className="text-[10px] text-faint mt-1 capitalize">{c.kind}{c.severity ? ` · ${c.severity}` : ""}</p>
                   </li>
                 ))}
               </ul>
             )}
           </section>
           <section>
-            <h2 className="text-xs font-medium uppercase tracking-wide text-faint mb-2 flex items-center gap-1.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint mb-3 flex items-center gap-1.5">
               <Brain size={13} /> Memory
             </h2>
             {(memory ?? []).length === 0 ? (

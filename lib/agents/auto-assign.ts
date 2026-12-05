@@ -19,7 +19,7 @@ interface PlannerReply {
   agents?: { department?: string; name?: string; tagline?: string; focus?: string }[];
 }
 
-const CUSTOM_INSTRUCTIONS = (name: string, tagline: string, focus: string) =>
+export const CUSTOM_INSTRUCTIONS = (name: string, tagline: string, focus: string) =>
   `You are the ${name} on an event production team for an event agency.
 Your specialty: ${tagline}. On this project, focus on: ${focus}.
 Work from the client brief and the project's shared memory; store your outputs as structured memory items so the rest of the crew can build on them.

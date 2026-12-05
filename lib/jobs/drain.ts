@@ -1,6 +1,8 @@
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { runAgent } from "@/lib/agents/runner";
 import { runBossReview } from "@/lib/agents/boss";
+import { runBossDispatch } from "@/lib/agents/dispatch";
+import { runDebateStep } from "@/lib/agents/debate";
 import { maybeEnqueueSelfTune, runSelfTune } from "@/lib/agents/self-tune";
 
 export const DRAIN_BATCH = 6;
@@ -43,6 +45,10 @@ export async function drainJobs(limit = DRAIN_BATCH): Promise<number> {
         if (pl.agentId) await maybeEnqueueSelfTune(admin, pl.agentId);
       } else if (job.kind === "boss_tick") {
         await runBossReview(job.payload as never);
+      } else if (job.kind === "boss_dispatch") {
+        await runBossDispatch(job.payload as never);
+      } else if (job.kind === "debate_step") {
+        await runDebateStep(job.payload as never);
       } else if (job.kind === "self_tune") {
         await runSelfTune(job.payload as never);
       }

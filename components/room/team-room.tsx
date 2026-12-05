@@ -211,7 +211,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const started = events.some((e) => e.kind === "message" || e.kind === "agent_output");
   const composer = canPost ? (
         <form
-          className={started ? "border-t border-[var(--border)] p-3" : "w-full max-w-2xl mx-auto rounded-2xl panel p-4 shadow-sm"}
+          className={started ? "p-3" : "w-full max-w-2xl mx-auto rounded-2xl panel p-4 shadow-sm"}
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -278,7 +278,8 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   return (
     <div className="flex flex-col h-full min-h-0">
       <div aria-live="polite" className="sr-only">{announce}</div>
-      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4" role="log" aria-label="Team room">
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 md:px-6 py-5" role="log" aria-label="Team room">
+        <div className="mx-auto w-full max-w-3xl space-y-5">
         {!started && canPost && (
           <div className="min-h-[55vh] flex flex-col items-center justify-center gap-5 py-6">
             <div className="text-center max-w-md">
@@ -309,6 +310,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             canDecide={canDecide}
             onAnswer={canPost ? (text, agentId) => send(text, agentId) : undefined} />
         ))}
+        </div>
         {thinkingAgents.map((a) => {
           const since = pending[a.id];
           const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
@@ -341,10 +343,12 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         </p>
       )}
       {canPost && started && (
-        <>
-          <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
-          {composer}
-        </>
+        <div className="border-t border-[var(--border)] bg-[var(--panel)]/60">
+          <div className="mx-auto w-full max-w-3xl">
+            <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
+            {composer}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -372,8 +376,9 @@ function RoomEventRow({
   const blocks = safeBlocks(event.blocks);
 
   if (event.kind === "system" || event.kind === "handoff") {
+    const isDispatch = event.body.startsWith("Boss →");
     return (
-      <p className="text-center text-xs text-faint py-1">
+      <p className={`text-center text-xs py-1 ${isDispatch ? "text-dim font-medium" : "text-faint"}`}>
         {event.kind === "handoff" ? "⇢ " : ""}{event.body} · <span suppressHydrationWarning>{time}</span>
       </p>
     );
@@ -434,8 +439,17 @@ function RoomEventRow({
             </span>
           )}
         </header>
-        <p className={`text-sm mt-1.5 whitespace-pre-wrap break-words leading-relaxed ${isAgent ? "" : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2"}`}>
-          {isAgent && live ? <TypedIn text={event.body} /> : event.body}
+        <p className={`text-sm mt-1.5 leading-relaxed ${
+          isAgent
+            ? "panel hairline rounded-xl rounded-tl-sm px-4 py-3 whitespace-pre-wrap break-words"
+            : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2 whitespace-pre-wrap break-words"
+        }`}>
+          {isAgent && event.body.startsWith("[Debate") && (
+            <span className="not-prose inline-block text-[9px] font-bold tracking-[0.1em] uppercase rounded px-1.5 py-0.5 mb-1.5 bg-[var(--accent-soft)] text-[var(--accent)]">
+              {event.body.startsWith("[Debate settled]") ? "Debate settled" : "Debate"}
+            </span>
+          )}{" "}
+          {isAgent && live ? <TypedIn text={event.body.replace(/^\[Debate[^\]]*\]\s*/, "")} /> : event.body.replace(/^\[Debate[^\]]*\]\s*/, "")}
         </p>
         {blocks.map((b, i) => (
           <BlockCard key={i} block={b} onAnswer={onAnswer} projectId={projectId} canDecide={canDecide} agentId={event.author_agent ?? undefined} />
