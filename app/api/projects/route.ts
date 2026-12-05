@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   if ((projectCount ?? 0) >= limit) {
     return NextResponse.json({ error: plan === "pilot"
       ? `The free Starter plan includes ${limit} project. Upgrade to Studio for up to 5.`
-      : `Your plan includes ${limit} active projects. Archive one or upgrade to Agency.`
+      : `Your plan includes ${limit} active projects. Upgrade to Agency for unlimited projects.`
     }, { status: 403 });
   }
 
