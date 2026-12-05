@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 export interface Presence {
   running: string[];
   queued: string[];
+  phases: Record<string, string>;
 }
 
-const EMPTY: Presence = { running: [], queued: [] };
+const EMPTY: Presence = { running: [], queued: [], phases: {} };
 
 /** Polls which agents are currently running or queued for a project. */
 export function usePresence(projectId: string, intervalMs = 4000): Presence {
@@ -20,7 +21,7 @@ export function usePresence(projectId: string, intervalMs = 4000): Presence {
         if (!res.ok) return;
         const j = (await res.json()) as Presence;
         if (!cancelled && j) {
-          setPresence({ running: j.running ?? [], queued: j.queued ?? [] });
+          setPresence({ running: j.running ?? [], queued: j.queued ?? [], phases: j.phases ?? {} });
         }
       } catch {
         // ignore transient failures

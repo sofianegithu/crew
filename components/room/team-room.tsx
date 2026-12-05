@@ -6,7 +6,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
 import { usePresence } from "./use-presence";
 import { AgentAvatar, WorkingDots } from "./agent-avatar";
-import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle } from "lucide-react";
+import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle, Table2, ShieldCheck, Globe, Square } from "lucide-react";
 import { safeBlocks, type Block } from "@/lib/blocks";
 
 export interface RoomEvent {
@@ -46,7 +46,10 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const [announce, setAnnounce] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const { running: polled } = usePresence(projectId, 2500);
+  const { running: polled, phases } = usePresence(projectId, 2500);
+  const initialIds = useRef(new Set(initialEvents.map((e) => e.id)));
+  const [notice, setNotice] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
   // Agents we just sent work to: shown as working immediately, cleared when they reply or after 2 minutes.
   const [pending, setPending] = useState<Record<string, number>>({});
   const running = useMemo(() => [...new Set([...polled, ...Object.keys(pending)])], [polled, pending]);
@@ -118,28 +121,43 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [events.length, thinkingAgents.length]);
 
-  const send = useCallback(async (override?: string) => {
+  const send = useCallback(async (override?: string, agentOverride?: string) => {
     const text = (override ?? draft).trim();
     if (!text || sending) return;
     setSending(true);
     if (override === undefined) setDraft("");
     // Who will pick this up: the addressed agent, or @mentioned departments/names.
     const lower = text.toLowerCase();
-    const targets = addressTo
-      ? [addressTo]
+    const to = agentOverride ?? addressTo;
+    const targets = to
+      ? [to]
       : agents.filter((a) => lower.includes(`@${a.department}`) || lower.includes(`@${a.name.toLowerCase().split(" ")[0]}`)).map((a) => a.id);
     if (targets.length) setPending((p) => ({ ...p, ...Object.fromEntries(targets.map((id) => [id, Date.now()])) }));
     const res = await fetch(`/api/projects/${projectId}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body: text, ...(addressTo ? { agentId: addressTo } : {}) }),
+      body: JSON.stringify({ body: text, ...(to ? { agentId: to } : {}) }),
     });
     if (!res.ok) {
       setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !targets.includes(id))));
       if (override === undefined) setDraft(text);
+      setNotice(res.status === 429 ? "You are sending a lot at once. Give it a few seconds and try again." : "That did not send. Your words are still in the box, so just press send again.");
+    } else {
+      setNotice(null);
     }
     setSending(false);
   }, [draft, sending, projectId, addressTo, agents]);
+
+  const stop = useCallback(async () => {
+    setStopping(true);
+    try {
+      await fetch(`/api/projects/${projectId}/stop`, { method: "POST" });
+      setPending({});
+    } catch {
+      setNotice("Could not stop right now. Try again in a moment.");
+    }
+    setStopping(false);
+  }, [projectId]);
 
   const started = events.some((e) => e.kind === "message" || e.kind === "agent_output");
   const composer = canPost ? (
@@ -223,7 +241,10 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         {events.map((e) => (
           <RoomEventRow key={e.id} event={e} agent={e.author_agent ? agentById.get(e.author_agent) : undefined}
             authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined}
-            onAnswer={canPost ? (text) => send(text) : undefined} />
+            live={!initialIds.current.has(e.id)}
+            projectId={projectId}
+            canDecide={canDecide}
+            onAnswer={canPost ? (text, agentId) => send(text, agentId) : undefined} />
         ))}
         {thinkingAgents.map((a) => {
           const since = pending[a.id];
@@ -233,7 +254,16 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
               <AgentAvatar name={a.name} department={a.department} working size={44} />
               <div className="panel rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-3" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }}>
                 <WorkingDots />
-                <span className="text-sm text-dim">{a.name} is working{secs !== null && secs >= 3 ? ` · ${secs}s` : "…"}</span>
+                <span className="text-sm text-dim">
+                  {phases[a.id] === "searching" ? `${a.name} is searching the web` : phases[a.id] === "writing" ? `${a.name} is writing it up` : `${a.name} is working`}
+                  {secs !== null && secs >= 3 ? ` · ${secs}s` : "…"}
+                </span>
+                {canPost && (
+                  <button type="button" onClick={stop} disabled={stopping} aria-label="Stop"
+                    className="ml-1 inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full hairline hover:bg-[var(--panel-raised)] transition disabled:opacity-50">
+                    <Square size={10} aria-hidden /> Stop
+                  </button>
+                )}
               </div>
             </article>
           );
@@ -241,6 +271,12 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         <div ref={bottomRef} />
       </div>
 
+      {notice && (
+        <p role="status" className="mx-4 mb-2 text-xs rounded-lg px-3 py-2 bg-[var(--accent-soft)] text-dim flex items-start justify-between gap-3">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-faint hover:text-[var(--text)]" aria-label="Dismiss">Dismiss</button>
+        </p>
+      )}
       {canPost && started && (
         <>
           <DecisionTray projectId={projectId} canDecide={canDecide} refreshKey={events.length} />
@@ -256,11 +292,17 @@ function RoomEventRow({
   agent,
   authorName,
   onAnswer,
+  live = false,
+  projectId = "",
+  canDecide = false,
 }: {
   event: RoomEvent;
   agent?: RoomAgent;
   authorName?: string;
-  onAnswer?: (text: string) => void;
+  onAnswer?: (text: string, agentId?: string) => void;
+  live?: boolean;
+  projectId?: string;
+  canDecide?: boolean;
 }) {
   const meta = DEPARTMENT_META[event.department ?? ""] ?? DEPARTMENT_META.custom;
   const time = new Date(event.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -298,9 +340,11 @@ function RoomEventRow({
             </span>
           )}
         </header>
-        <p className={`text-sm mt-1.5 whitespace-pre-wrap break-words leading-relaxed ${isAgent ? "" : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2"}`}>{event.body}</p>
+        <p className={`text-sm mt-1.5 whitespace-pre-wrap break-words leading-relaxed ${isAgent ? "" : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2"}`}>
+          {isAgent && live ? <TypedIn text={event.body} /> : event.body}
+        </p>
         {blocks.map((b, i) => (
-          <BlockCard key={i} block={b} onAnswer={onAnswer} />
+          <BlockCard key={i} block={b} onAnswer={onAnswer} projectId={projectId} canDecide={canDecide} agentId={event.author_agent ?? undefined} />
         ))}
         {event.citations?.length > 0 && (
           <div className="flex gap-1.5 mt-2 flex-wrap">
@@ -316,8 +360,65 @@ function RoomEventRow({
   );
 }
 
-function BlockCard({ block, onAnswer }: { block: Block; onAnswer?: (text: string) => void }) {
+function BlockCard({ block, onAnswer, projectId, canDecide, agentId }: { block: Block; onAnswer?: (text: string, agentId?: string) => void; projectId: string; canDecide: boolean; agentId?: string }) {
   const [picked, setPicked] = useState<string | null>(null);
+
+  if (block.type === "table") {
+    return (
+      <div className="panel-raised hairline rounded-xl p-3 mt-2 max-w-lg overflow-x-auto">
+        <div className="flex items-center gap-2 mb-2">
+          <Table2 size={15} className="text-[var(--accent)]" aria-hidden />
+          <p className="text-sm font-medium">{block.title}</p>
+        </div>
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr>{block.columns.map((c, i) => <th key={i} className={`text-left text-[11px] uppercase tracking-wide text-faint font-medium pb-1.5 pr-3 ${i > 0 ? "text-right" : ""}`}>{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {block.rows.map((r, ri) => (
+              <tr key={ri} className="border-t border-[var(--border)]">
+                {block.columns.map((_, ci) => <td key={ci} className={`py-1.5 pr-3 ${ci > 0 ? "text-right font-num" : ""}`}>{r[ci] ?? ""}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  if (block.type === "sources") {
+    return (
+      <div className="flex gap-1.5 mt-2 flex-wrap" aria-label="Sources">
+        {block.items.map((it, i) => {
+          let host = "";
+          try { host = new URL(it.url).hostname.replace(/^www\./, ""); } catch { /* ignore */ }
+          return (
+            <a key={i} href={it.url} target="_blank" rel="noopener noreferrer" title={it.title}
+              className="inline-flex items-center gap-1.5 text-[11px] hairline rounded-full px-2.5 py-1 text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition max-w-[16rem]">
+              <Globe size={11} aria-hidden className="shrink-0" /><span className="font-num shrink-0">{i + 1}</span><span className="truncate">{host || it.title}</span>
+            </a>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (block.type === "options") {
+    return (
+      <div className="mt-2 max-w-lg">
+        <p className="text-sm font-medium mb-2">{block.title}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {block.options.map((o) => (
+            <OptionCard key={o.label} option={o} picked={picked} onPick={(t) => { setPicked(o.label); onAnswer?.(t, agentId); }} disabled={!onAnswer} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === "approval") {
+    return <ApprovalCard block={block} projectId={projectId} canDecide={canDecide} agentId={agentId} onAnswer={onAnswer} />;
+  }
 
   if (block.type === "question") {
     return (
@@ -377,6 +478,7 @@ function BlockCard({ block, onAnswer }: { block: Block; onAnswer?: (text: string
     );
   }
 
+  if (block.type !== "chart") return null;
   // chart
   const W = 460;
   const H = 170;
@@ -429,6 +531,100 @@ function BlockCard({ block, onAnswer }: { block: Block; onAnswer?: (text: string
         })}
         {!bars && <polyline points={linePts} fill="none" stroke="var(--accent)" strokeWidth={2} />}
       </svg>
+    </div>
+  );
+}
+
+/** Reveals freshly arrived agent text over about a second, so a reply feels like it is being written. */
+function TypedIn({ text }: { text: string }) {
+  const [n, setN] = useState(() => (text.length > 1800 ? text.length : 0));
+  useEffect(() => {
+    if (n >= text.length) return;
+    const step = Math.max(8, Math.ceil(text.length / 28));
+    const t = setTimeout(() => setN((x) => Math.min(text.length, x + step)), 35);
+    return () => clearTimeout(t);
+  }, [n, text]);
+  return <>{text.slice(0, n)}</>;
+}
+
+function OptionCard({ option, picked, onPick, disabled }: { option: { label: string; detail?: string; price?: string }; picked: string | null; onPick: (text: string) => void; disabled: boolean }) {
+  const [changing, setChanging] = useState(false);
+  const [note, setNote] = useState("");
+  const chosen = picked === option.label;
+  return (
+    <div className={`panel-raised hairline rounded-xl p-3 flex flex-col gap-2 ${chosen ? "ring-2 ring-[var(--accent)]" : ""}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-medium">{option.label}</p>
+        {option.price && <span className="text-xs font-num text-dim shrink-0">{option.price}</span>}
+      </div>
+      {option.detail && <p className="text-xs text-dim">{option.detail}</p>}
+      {changing ? (
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (note.trim()) onPick(`Change on "${option.label}": ${note.trim()}`); setChanging(false); }}>
+          <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should change?" aria-label="What should change" className="flex-1 min-w-0 text-base md:text-xs rounded-lg px-2.5 py-1.5 bg-[var(--panel)] hairline" />
+          <button type="submit" className="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--accent)] text-white">Send</button>
+        </form>
+      ) : (
+        <div className="flex gap-2 mt-auto">
+          <button type="button" disabled={disabled || picked !== null} onClick={() => onPick(`Approved: ${option.label}`)}
+            className={`text-xs px-3 py-1.5 rounded-lg transition ${chosen ? "bg-[var(--accent)] text-white" : "hairline hover:bg-[var(--panel)] disabled:opacity-50"}`}>
+            {chosen ? "Approved" : "Approve"}
+          </button>
+          <button type="button" disabled={disabled || picked !== null} onClick={() => setChanging(true)} className="text-xs px-3 py-1.5 rounded-lg hairline text-dim hover:bg-[var(--panel)] disabled:opacity-50">Change</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ApprovalCard({ block, projectId, canDecide, agentId, onAnswer }: { block: Extract<Block, { type: "approval" }>; projectId: string; canDecide: boolean; agentId?: string; onAnswer?: (text: string, agentId?: string) => void }) {
+  const [state, setState] = useState<"open" | "editing" | "saving" | "approved" | "revised" | "declined">("open");
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  async function decide(decision: "approve" | "edit" | "decline") {
+    setErr(null);
+    setState("saving");
+    const res = await fetch(`/api/projects/${projectId}/approvals`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: block.title, effect: block.effect, decision, note }),
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      setErr(j.error ?? "That did not save. Try again.");
+      setState(decision === "edit" ? "editing" : "open");
+      return;
+    }
+    setState(decision === "approve" ? "approved" : decision === "edit" ? "revised" : "declined");
+    onAnswer?.(decision === "approve" ? `Approved: ${block.title}` : decision === "edit" ? `Change before you do this (${block.title}): ${note.trim()}` : `Declined: ${block.title}. Do not do this.`, agentId);
+  }
+  const done = state === "approved" || state === "revised" || state === "declined";
+  return (
+    <div className="panel-raised hairline rounded-xl p-3 mt-2 max-w-md border-l-2 border-l-[var(--accent)]">
+      <div className="flex items-start gap-2">
+        <ShieldCheck size={15} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wide text-faint">{block.effect === "spend" ? "Needs your approval · uses credits" : "Needs your approval · leaves Cuedelta"}</p>
+          <p className="text-sm font-medium mt-0.5">{block.title}</p>
+          {block.detail && <p className="text-xs text-dim mt-1">{block.detail}</p>}
+          {block.cost && <p className="text-xs font-num text-dim mt-1">Cost: {block.cost}</p>}
+        </div>
+      </div>
+      {done ? (
+        <p className="text-xs mt-2.5 text-dim flex items-center gap-1.5"><Check size={12} aria-hidden /> {state === "approved" ? "Approved" : state === "revised" ? "Sent back with your changes" : "Declined"}. Logged.</p>
+      ) : !canDecide ? (
+        <p className="text-xs mt-2.5 text-faint">Waiting for a manager to approve this.</p>
+      ) : state === "editing" ? (
+        <form className="flex gap-2 mt-2.5" onSubmit={(e) => { e.preventDefault(); if (note.trim()) decide("edit"); }}>
+          <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should change?" aria-label="What should change" className="flex-1 min-w-0 text-base md:text-xs rounded-lg px-2.5 py-1.5 bg-[var(--panel)] hairline" />
+          <button type="submit" className="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--accent)] text-white">Send</button>
+        </form>
+      ) : (
+        <div className="flex gap-2 mt-2.5 flex-wrap">
+          <button type="button" disabled={state === "saving"} onClick={() => decide("approve")} className="text-xs px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white disabled:opacity-50">Approve</button>
+          <button type="button" disabled={state === "saving"} onClick={() => setState("editing")} className="text-xs px-3 py-1.5 rounded-lg hairline hover:bg-[var(--panel)] disabled:opacity-50">Edit</button>
+          <button type="button" disabled={state === "saving"} onClick={() => decide("decline")} className="text-xs px-3 py-1.5 rounded-lg hairline text-dim hover:bg-[var(--panel)] disabled:opacity-50">Decline</button>
+        </div>
+      )}
+      {err && <p role="alert" className="text-xs mt-2 text-[var(--danger)]">{err}</p>}
     </div>
   );
 }
