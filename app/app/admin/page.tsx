@@ -12,13 +12,14 @@ type RunRow = { agency_id: string; credits_charged: number | null; created_at: s
 
 /**
  * Platform-owner overview: every workspace, its plan, credits and activity.
- * Gated to the single OWNER_EMAIL account, server-side; 404 for everyone else.
+ * Gated to the OWNER_EMAIL accounts (comma list), server-side; 404 for everyone else.
  * Read-only, aggregates only - no messages, memory or project content.
  */
 export default async function AdminPage() {
   const { user } = await getSessionContext();
-  const ownerEmail = process.env.OWNER_EMAIL;
-  if (!user?.email || !ownerEmail || user.email.toLowerCase() !== ownerEmail.toLowerCase()) notFound();
+  // Comma-separated owner list, set at deploy time - no emails in the repo.
+  const owners = (process.env.OWNER_EMAIL ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!user?.email || !owners.includes(user.email.toLowerCase())) notFound();
 
   const admin = getAdminSupabase();
   const [{ data: agencies }, { data: members }, { data: projects }, { data: balances }, { data: runs }] = await Promise.all([
