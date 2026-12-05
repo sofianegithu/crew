@@ -7,7 +7,7 @@ export type EmailCheck =
   | { ok: true; email: string; domain: string; canonical: string }
   | { ok: false; code: "invalid" | "disposable" | "no_mail"; message: string };
 
-const EMAIL_RE = /^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})$/;
 
 /** Lowercase and strip alias tricks: gmail dots + plus-tags are one mailbox, most providers treat plus-tags as one mailbox too. Used for abuse dedupe, never to send mail. */
 export function canonicalEmail(email: string): string {
