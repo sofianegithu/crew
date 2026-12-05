@@ -50,15 +50,17 @@ export async function searchForAgent(admin: SupabaseClient, agencyId: string, pl
   const now = new Date();
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const [{ count: today }, { count: month }] = await Promise.all([
+  const [{ count: today, error: e1 }, { count: month, error: e2 }] = await Promise.all([
     admin.from("web_search_log").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).gte("created_at", dayStart),
     admin.from("web_search_log").select("id", { count: "exact", head: true }).gte("created_at", monthStart),
   ]);
+  if (e1 || e2) return null; // usage log unavailable (for example migration 0017 not applied): stay off rather than run uncapped
   if ((today ?? 0) >= (DAILY_BY_PLAN[plan ?? "pilot"] ?? DAILY_BY_PLAN.pilot)) return null;
   if ((month ?? 0) >= Number(process.env.WEB_SEARCH_MONTHLY_CAP ?? 900)) return null;
   try {
     const results = await callProvider(query);
-    await admin.from("web_search_log").insert({ agency_id: agencyId, provider: provider(), results: results.length });
+    const { error: logErr } = await admin.from("web_search_log").insert({ agency_id: agencyId, provider: provider(), results: results.length });
+    if (logErr) return null;
     return results.length ? { query, results } : null;
   } catch {
     return null;
