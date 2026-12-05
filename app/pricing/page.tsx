@@ -7,24 +7,27 @@ export const metadata = { title: "Pricing - Cuedelta" };
 const tiers = [
   {
     name: "Starter", price: "Free", per: "forever, for your first event",
-    features: ["1 project", "Starter crew of 5 agents", "500 credits / month", "Today inbox & work board", "Shared memory"],
+    features: ["1 project", "Starter crew of 5 agents", "150 starting credits", "1 seat", "Verified work email", "Today inbox & work board", "Shared memory"],
     cta: { label: "Start free", href: "/signup" }, hot: false,
   },
   {
     name: "Studio", price: "$49", per: "per agency / month",
-    features: ["5 active projects", "5,000 credits / month", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"],
+    features: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"],
     cta: { label: "Start with Studio", href: "/signup" }, hot: true,
   },
   {
     name: "Agency", price: "$149", per: "per agency / month",
-    features: ["Unlimited projects", "20,000 credits / month", "Priority support", "Multiple managers & roles", "Self-host & enterprise options"],
+    features: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Priority support", "Multiple managers & roles"],
     cta: { label: "Talk to us", href: "mailto:help@eventech.cloud?subject=Cuedelta%20Agency%20plan" }, hot: false,
   },
 ];
 
 const faqs = [
-  { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. Every run shows its cost in the app, so a busy month never surprises you." },
-  { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license, with a commercial license for paid self-hosted and enterprise features. Talk to us at help@eventech.cloud." },
+  { q: "What is a credit?", a: "One credit meters one unit of agent work: a reply, a draft, a card. A web lookup is 1 extra credit. Every run shows its cost in the app, so a busy month never surprises you." },
+  { q: "Can I pay annually?", a: "Yes. Annual billing gives you 2 months free on any paid plan: Studio is $490/year and Agency is $1,490/year." },
+  { q: "Can I top up credits?", a: "Yes. Top-up packs never expire while your plan is active: 1,000 credits for $12, 5,000 for $50, or 20,000 for $180." },
+  { q: "Need more seats?", a: "Extra seats are $9 per seat / month on Studio and Agency. Starter stays single-seat." },
+  { q: "Can I self-host Cuedelta?", a: "Yes. Cuedelta will be open source under the MIT license. Self-hosting is free; the cloud plans above are the paid product." },
   { q: "Is my agency's data shared?", a: "No. Each agency is an isolated workspace with its own agents, memory and ledger. Your client data is never used to train models." },
   { q: "What happens when I run out of credits?", a: "Agents pause and tell you in the Today inbox. Upgrade or top up and they resume exactly where they stopped." },
 ];

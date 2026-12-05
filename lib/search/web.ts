@@ -7,6 +7,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * so the free tier is never exceeded. Only the user's own message text (minus @mentions) is sent as the query: never the brief, memory or client names from memory.
  */
 const DAILY_BY_PLAN: Record<string, number> = { pilot: 3, studio: 20, agency: 60 };
+/** Per-plan monthly reservation of the 900/month provider pool (sums to 900; the global cap stays as a backstop). */
+const MONTHLY_BY_PLAN: Record<string, number> = { pilot: 60, studio: 300, agency: 540 };
+/** Credits charged per web lookup, on top of the reply's token cost. */
+export const SEARCH_CREDITS = 1;
 export interface WebResult { title: string; url: string; snippet: string }
 
 const provider = () => (process.env.WEB_SEARCH_PROVIDER === "brave" ? "brave" : "tavily");
@@ -50,12 +54,14 @@ export async function searchForAgent(admin: SupabaseClient, agencyId: string, pl
   const now = new Date();
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const [{ count: today, error: e1 }, { count: month, error: e2 }] = await Promise.all([
+  const [{ count: today, error: e1 }, { count: month, error: e2 }, { count: planMonth, error: e3 }] = await Promise.all([
     admin.from("web_search_log").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).gte("created_at", dayStart),
     admin.from("web_search_log").select("id", { count: "exact", head: true }).gte("created_at", monthStart),
+    admin.from("web_search_log").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).gte("created_at", monthStart),
   ]);
-  if (e1 || e2) return null; // usage log unavailable (for example migration 0017 not applied): stay off rather than run uncapped
+  if (e1 || e2 || e3) return null; // usage log unavailable (for example migration 0017 not applied): stay off rather than run uncapped
   if ((today ?? 0) >= (DAILY_BY_PLAN[plan ?? "pilot"] ?? DAILY_BY_PLAN.pilot)) return null;
+  if ((planMonth ?? 0) >= (MONTHLY_BY_PLAN[plan ?? "pilot"] ?? MONTHLY_BY_PLAN.pilot)) return null;
   if ((month ?? 0) >= Number(process.env.WEB_SEARCH_MONTHLY_CAP ?? 900)) return null;
   try {
     const results = await callProvider(query);

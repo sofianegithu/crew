@@ -30,8 +30,14 @@ export async function modelsForPlan(admin: SupabaseClient, plan: string | null |
   // Free plan only, off by default: NVIDIA trial endpoint is slow (about 7/10 valid replies) and not for production terms.
   if ((!plan || plan === "pilot") && process.env.ENABLE_NVIDIA_FALLBACK === "1" && process.env.NVIDIA_API_KEY) order.push(byId.get(NVIDIA));
   const list = order.filter((m): m is RegistryModel => !!m);
-  // Custom agents pinned to another active model keep it as the last resort.
-  if (!list.find((m) => m.id === preferred.id) && preferred.provider !== "cfai") list.push(preferred);
+  // Custom agents pinned to another active model keep it as the last resort, but only when the adapter can actually call that provider.
+  const keyReady: Record<string, boolean> = {
+    cfai: true,
+    deepseek: !!process.env.DEEPSEEK_API_KEY,
+    openrouter: !!process.env.OPENROUTER_API_KEY,
+    nvidia: !!process.env.NVIDIA_API_KEY,
+  };
+  if (!list.find((m) => m.id === preferred.id) && preferred.provider !== "cfai" && keyReady[preferred.provider]) list.push(preferred);
   return list.length ? list : [preferred];
 }
 

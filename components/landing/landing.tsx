@@ -26,9 +26,9 @@ const features = [
 ];
 
 const plans = [
-  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "Starter crew of 5 agents", "500 credits / month", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
-  { n: "Studio", p: "$49", per: "/mo", sub: "per agency, billed monthly", li: ["5 active projects", "5,000 credits / month", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"], cta: "Start with Studio", href: "/signup", hot: true },
-  { n: "Agency", p: "$149", per: "/mo", sub: "per agency, billed monthly", li: ["Unlimited projects", "20,000 credits / month", "Priority support", "Multiple managers & roles", "Self-host & enterprise options"], cta: "Talk to us", href: "mailto:help@eventech.cloud?subject=Agency%20plan" },
+  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "Starter crew of 5 agents", "150 starting credits", "1 seat", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
+  { n: "Studio", p: "$49", per: "/mo", sub: "per agency, billed monthly", li: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Recap PDF & budget XLSX exports", "Email support"], cta: "Start with Studio", href: "/signup", hot: true },
+  { n: "Agency", p: "$149", per: "/mo", sub: "per agency, billed monthly", li: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Priority support", "Multiple managers & roles"], cta: "Talk to us", href: "mailto:help@eventech.cloud?subject=Agency%20plan" },
 ];
 
 const mono = "font-num uppercase tracking-[0.18em] text-[11px]";
