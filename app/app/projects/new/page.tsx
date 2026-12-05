@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { STARTER_AGENTS, DEPARTMENT_META } from "@/lib/agents/starter-library";
+import { PROJECT_TEMPLATES } from "@/lib/templates";
 
 const EVENT_TYPES = [
   "corporate", "conference", "brand_activation", "product_launch", "festival",
@@ -54,6 +55,19 @@ export default function NewProjectWizard() {
       </Link>
       <h1 className="font-title text-4xl mb-1">New project</h1>
       <p className="text-dim text-sm mb-8">One event, one crew. You can adjust everything later.</p>
+
+      <div className="mb-8">
+        <p className="text-xs text-dim mb-2">Start from a template <span className="text-faint">(optional - fills the brief for you)</span></p>
+        <div className="flex flex-wrap gap-2">
+          {PROJECT_TEMPLATES.map((t) => (
+            <button key={t.key} type="button"
+              onClick={() => { setEventType(t.eventType); setBrief(t.brief); if (!name) setName(""); }}
+              className="text-xs px-3 py-2 rounded-full hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition">
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <form onSubmit={onSubmit} className="space-y-8">
         <section className="panel p-6 space-y-4">

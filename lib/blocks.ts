@@ -56,6 +56,14 @@ export const Block = z.discriminatedUnion("type", [
     type: z.literal("sources"),
     items: z.array(z.object({ title: z.string().max(140), url: z.string().url().max(500) })).min(1).max(5),
   }),
+  // Added by the platform (never by an agent) when someone attaches a file to the room.
+  z.object({
+    type: z.literal("file"),
+    name: z.string().max(200),
+    size: z.number(),
+    mime: z.string().max(100),
+    path: z.string().max(500),
+  }),
 ]);
 export type Block = z.infer<typeof Block>;
 
