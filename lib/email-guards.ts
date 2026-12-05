@@ -21,9 +21,12 @@ export function canonicalEmail(email: string): string {
   return `${local}@${domain === "googlemail.com" ? "gmail.com" : domain}`;
 }
 
+/** Gaps found in the community list during testing, kept by hand. */
+const CUSTOM_DISPOSABLE = new Set(["tempmail.com"]);
+
 export function isDisposableDomain(domain: string): boolean {
   const d = domain.toLowerCase();
-  if (DISPOSABLE_DOMAINS.has(d)) return true;
+  if (DISPOSABLE_DOMAINS.has(d) || CUSTOM_DISPOSABLE.has(d)) return true;
   // subdomains of a listed disposable domain count too
   const parts = d.split(".");
   for (let i = 1; i < parts.length - 1; i++) {
