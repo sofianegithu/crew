@@ -4,24 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
 
-interface Model {
-  id: string;
-  label: string;
-  tier: string;
-  input_usd_per_mtok: number;
-  output_usd_per_mtok: number;
-}
-
-export function AgentBuilderForm({ projectId, models }: { projectId: string; models: Model[] }) {
+export function AgentBuilderForm({ projectId }: { projectId: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [department, setDepartment] = useState("custom");
   const [instructions, setInstructions] = useState("");
-  const [modelId, setModelId] = useState(models[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const picked = models.find((m) => m.id === modelId);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,7 +19,7 @@ export function AgentBuilderForm({ projectId, models }: { projectId: string; mod
     const res = await fetch(`/api/projects/${projectId}/agents`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, department, instructions, modelId }),
+      body: JSON.stringify({ name, department, instructions }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
@@ -73,31 +62,6 @@ export function AgentBuilderForm({ projectId, models }: { projectId: string; mod
             placeholder="What does this agent own? What should it always check in memory? How should it write?"
             className="w-full px-3 py-2 rounded-lg bg-[var(--panel-raised)] hairline text-sm resize-y" />
         </div>
-      </div>
-
-      <div className="panel p-6">
-        <span className="block text-xs text-dim mb-2">Model</span>
-        <div className="space-y-2" role="radiogroup" aria-label="Model">
-          {models.map((m) => (
-            <button key={m.id} type="button" onClick={() => setModelId(m.id)} aria-pressed={modelId === m.id}
-              className={`w-full text-left p-3.5 rounded-xl hairline transition flex items-center justify-between ${
-                modelId === m.id ? "bg-[var(--panel-raised)]" : "opacity-60"
-              }`}>
-              <span>
-                <span className="block text-sm font-medium">{m.label}</span>
-                <span className="block text-[11px] text-faint capitalize">{m.tier}</span>
-              </span>
-              <span className="font-num text-xs text-faint">
-                {m.input_usd_per_mtok === 0 ? "free tier" : `$${m.input_usd_per_mtok}/$${m.output_usd_per_mtok} per Mtok`}
-              </span>
-            </button>
-          ))}
-        </div>
-        {picked && (
-          <p className="text-[11px] text-faint mt-3">
-            Every message shows this model and its credit cost to the team.
-          </p>
-        )}
       </div>
 
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}

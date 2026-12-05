@@ -19,6 +19,8 @@ function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
+  const [showLogin, setShowLogin] = useState(false);
+  const [emailHint, setEmailHint] = useState<string | null>(null);
   const onToken = useCallback((t: string | null) => setCaptcha(t), []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -33,7 +35,8 @@ function SignupForm() {
     const { error: signUpError } = await supabase.auth.signUp({ email, password, options: captcha ? { captchaToken: captcha } : undefined });
     if (signUpError) {
       setBusy(false);
-      setError(signUpError.message);
+      setError(/already registered/i.test(signUpError.message) ? "An account already exists for this email." : signUpError.message);
+      if (/already registered/i.test(signUpError.message)) setShowLogin(true);
       return;
     }
     const res = await fetch("/api/auth/create-agency", {
@@ -45,6 +48,7 @@ function SignupForm() {
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
       setError(j.error ?? "Could not create the workspace. Try logging in instead.");
+      if (j.code === "signin") setShowLogin(true);
       return;
     }
     router.replace("/app");
@@ -62,10 +66,13 @@ function SignupForm() {
       <form onSubmit={onSubmit} className="space-y-4">
         {!inviteToken && <Field id="agency" label="Agency name" required value={agency} onChange={(e) => setAgency(e.target.value)} placeholder="e.g. Lighthouse Events" />}
         <Field id="name" label="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
-        <Field id="email" label="Work email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field id="email" label="Work email" type="email" required autoComplete="email" value={email}
+          onChange={(e) => { setEmail(e.target.value); if (emailHint) setEmailHint(null); }}
+          onBlur={() => { if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim())) setEmailHint("That email address does not look complete."); }} />
+        {emailHint && <p className="text-xs mx-acc -mt-2">{emailHint}</p>}
         <Field id="password" label="Password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <Turnstile onToken={onToken} />
-        {error && <p role="alert" className="mx-err">{error}</p>}
+        {error && <p role="alert" className="mx-err">{error}{showLogin && <> <Link href="/login" className="underline font-medium">Log in</Link></>}</p>}
         <button type="submit" disabled={busy} className="mx-btn">{busy ? "Setting up..." : inviteToken ? "Join workspace" : "Create workspace"}</button>
       </form>
       <p className="mt-6 text-sm mx-dim text-center">

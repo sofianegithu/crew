@@ -14,15 +14,15 @@ function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-export function makeShareToken(projectId: string): string | null {
+export function makeShareToken(projectId: string, epoch = 0): string | null {
   const secret = process.env.DRAIN_SECRET;
   if (!secret) return null;
   const exp = Date.now() + TTL_MS;
-  const payload = `${projectId}${SEP}${exp}`;
+  const payload = `${projectId}${SEP}${exp}${SEP}${epoch}`;
   return `${b64url(payload)}${SEP}${sign(payload, secret)}`;
 }
 
-export function verifyShareToken(token: string): { projectId: string } | null {
+export function verifyShareToken(token: string): { projectId: string; epoch: number } | null {
   const secret = process.env.DRAIN_SECRET;
   if (!secret) return null;
   const [payloadB64, sig] = token.split(SEP);
@@ -30,8 +30,8 @@ export function verifyShareToken(token: string): { projectId: string } | null {
   const payload = Buffer.from(payloadB64, "base64url").toString("utf8");
   const expected = sign(payload, secret);
   if (expected !== sig) return null;
-  const [projectId, expS] = payload.split(SEP);
+  const [projectId, expS, epochS] = payload.split(SEP);
   const exp = Number(expS);
   if (!projectId || !Number.isFinite(exp) || exp < Date.now()) return null;
-  return { projectId };
+  return { projectId, epoch: Number(epochS ?? 0) || 0 };
 }

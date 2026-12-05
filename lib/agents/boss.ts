@@ -146,7 +146,11 @@ export async function runBossReview(payload: BossPayload) {
       }
     }
 
+    const { data: openExisting } = await admin.from("cards").select("title").eq("project_id", projectId).eq("status", "open");
+    const openTitles = new Set((openExisting ?? []).map((t) => String(t.title ?? "").trim().toLowerCase()));
     for (const c of parsed.cards) {
+      if (openTitles.has(c.title.trim().toLowerCase())) continue; // never post a duplicate open card
+      openTitles.add(c.title.trim().toLowerCase());
       const opts = c.options.map((o, i) => ({ id: `opt-${i + 1}`, title: o.label, pros: o.detail }));
       const recHit = c.recommendation
         ? opts.find((o) => o.title.toLowerCase() === c.recommendation!.toLowerCase() || c.recommendation!.toLowerCase().includes(o.title.toLowerCase()))

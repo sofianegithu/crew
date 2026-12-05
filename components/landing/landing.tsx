@@ -26,7 +26,7 @@ const features = [
 ];
 
 const plans = [
-  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "A starter crew of up to 5 agents", "150 starting credits", "1 seat", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
+  { n: "Starter", p: "Free", sub: "forever, for your first event", li: ["1 project", "A starter crew of up to 5 agents", "200 starting credits", "1 seat", "Today inbox & work board", "Shared memory"], cta: "Start free", href: "/signup" },
   { n: "Studio", p: "$49", per: "/mo", sub: "per agency, billed monthly", li: ["5 active projects", "5,000 credits / month", "3 seats included", "Custom agents", "Multiple managers & roles", "Recap PDF & budget XLSX exports", "Email support"], cta: "Start with Studio", href: "/signup", hot: true },
   { n: "Agency", p: "$149", per: "/mo", sub: "per agency, billed monthly", li: ["Unlimited projects", "20,000 credits / month", "10 seats included", "Everything in Studio"], cta: "Talk to us", href: "mailto:help@eventech.cloud?subject=Agency%20plan" },
 ];

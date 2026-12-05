@@ -14,18 +14,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: agencyRow } = await getAdminSupabase().from("agencies").select("plan").eq("id", member.agency_id).single();
   const plan = (agencyRow?.plan as string | undefined) ?? "pilot";
   if (plan === "pilot") {
-    return NextResponse.json({ error: "Custom agents are part of Studio. Upgrade to build your own." }, { status: 403 });
+    return NextResponse.json({ error: "Custom agents are part of the Studio plan. Upgrade in Settings to build your own.", code: "plan_limit" }, { status: 403 });
   }
 
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim().slice(0, 80);
   const department = String(body.department ?? "custom").slice(0, 30);
   const instructions = String(body.instructions ?? "").trim().slice(0, 4000);
-  const modelId = String(body.modelId ?? "");
   if (!name || !instructions) return NextResponse.json({ error: "Name and instructions are required" }, { status: 400 });
 
-  const { data: model } = await supabase.from("model_registry").select("id").eq("id", modelId).eq("active", true).maybeSingle();
-  if (!model) return NextResponse.json({ error: "Unknown model" }, { status: 400 });
+  // The model is picked automatically: the dependable economy tier, same as the starter crew.
+  const { data: model } = await supabase.from("model_registry").select("id").eq("active", true).eq("tier", "economy").limit(1).maybeSingle();
+  if (!model) return NextResponse.json({ error: "No model available right now. Try again shortly." }, { status: 500 });
+  const modelId = model.id as string;
 
   const { data: project } = await supabase.from("projects").select("agency_id").eq("id", projectId).single();
   const { data: agent, error } = await supabase

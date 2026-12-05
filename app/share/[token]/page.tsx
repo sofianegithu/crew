@@ -12,6 +12,8 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   if (!verified) notFound();
 
   const admin = getAdminSupabase();
+  const { data: epochRow } = await admin.from("app_config").select("value").eq("key", `share_epoch_${verified.projectId}`).maybeSingle();
+  if ((Number(epochRow?.value ?? 0) || 0) !== verified.epoch) notFound(); // link was revoked
   const { data: project } = await admin
     .from("projects")
     .select("id, name, event_type, created_at")
@@ -24,7 +26,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
       .from("events")
       .select("id, kind, body, department, author_member, author_agent, blocks, created_at")
       .eq("project_id", project.id)
-      .in("kind", ["message", "agent_output", "system"])
+      .in("kind", ["message", "agent_output"])
       .order("id", { ascending: true })
       .limit(200),
     admin.from("agents").select("id, name").eq("project_id", project.id),
@@ -57,7 +59,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
                 <header className="flex items-baseline gap-2">
                   <span className="text-sm font-medium">{who}</span>
                   <span className="text-[10px] text-faint">
-                    {new Date(e.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {new Date(e.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" })}
                   </span>
                 </header>
                 {fileBlock ? (

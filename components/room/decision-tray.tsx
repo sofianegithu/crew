@@ -15,7 +15,7 @@ export function DecisionTray({ projectId, canDecide, refreshKey }: { projectId: 
   }, [projectId]);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => {
-    const t = setInterval(load, 8000);
+    const t = setInterval(load, 4000);
     return () => clearInterval(t);
   }, [load]);
 

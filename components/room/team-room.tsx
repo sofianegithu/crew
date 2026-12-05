@@ -49,6 +49,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const { running: polled, phases } = usePresence(projectId, 2500);
   const initialIds = useRef(new Set(initialEvents.map((e) => e.id)));
   const [notice, setNotice] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -93,10 +94,25 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         setNotice(j.error ?? "Could not create the share link.");
         return;
       }
-      await navigator.clipboard.writeText(j.url);
-      setNotice("Read-only link copied. It works for 30 days.");
+      setShareUrl(j.url as string);
+      await navigator.clipboard.writeText(j.url).catch(() => {});
+      setNotice("Read-only link ready below. It works for 30 days.");
     } catch {
       setNotice("Could not create the share link.");
+    }
+  }, [projectId]);
+
+  const revokeShare = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/share`, { method: "DELETE" });
+      if (res.ok) {
+        setShareUrl(null);
+        setNotice("Share link revoked. Old links no longer open.");
+      } else {
+        setNotice("Could not revoke the link. Try again.");
+      }
+    } catch {
+      setNotice("Could not revoke the link. Try again.");
     }
   }, [projectId]);
   // Agents we just sent work to: shown as working immediately, cleared when they reply or after 2 minutes.
@@ -230,7 +246,8 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const composerBody = (
     <>
       {picker}
-      <textarea
+      <textarea maxLength={4000}
+        aria-describedby="composer-count"
         value={draft}
         onChange={(e) => { setDraft(e.target.value); grow(e.target); }}
         onFocus={(e) => grow(e.target)}
@@ -347,6 +364,20 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
         <div ref={bottomRef} />
       </div>
 
+      {shareUrl && (
+        <div className="mx-3 mb-2 panel-raised hairline rounded-xl p-3 text-xs space-y-2">
+          <p className="font-medium">Read-only link for clients</p>
+          <p className="break-all text-dim select-all">{shareUrl}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { void navigator.clipboard.writeText(shareUrl).then(() => setNotice("Link copied.")); }}
+              className="px-3 py-1.5 rounded-lg hairline hover:bg-[var(--panel-raised)]">Copy</button>
+            <button type="button" onClick={() => void revokeShare()}
+              className="px-3 py-1.5 rounded-lg hairline text-[var(--danger)] hover:bg-[var(--panel-raised)]">Revoke</button>
+            <button type="button" onClick={() => setShareUrl(null)} aria-label="Close share link"
+              className="ml-auto px-2 py-1.5 rounded-lg text-dim hover:bg-[var(--panel-raised)]">Close</button>
+          </div>
+        </div>
+      )}
       {notice && (
         <p role="status" className="mx-4 mb-2 text-xs rounded-lg px-3 py-2 bg-[var(--accent-soft)] text-dim flex items-start justify-between gap-3">
           <span>{notice}</span>

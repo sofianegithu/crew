@@ -6,7 +6,7 @@ import { checkSignupEmail, canonicalEmail } from "@/lib/email-guards";
 
 export const runtime = "nodejs";
 
-const PILOT_GRANT_CREDITS = 150;
+const PILOT_GRANT_CREDITS = 200;
 
 /**
  * After supabase.auth.signUp on the client: create the agency + first manager
@@ -70,26 +70,27 @@ export async function POST(req: Request) {
   if (!confirmedAt) {
     return NextResponse.json({ error: "Please verify your email address first, then come back to create your workspace." }, { status: 403 });
   }
+  // Atomic signup: if workspace creation is refused or fails, roll back the just-created auth user,
+  // so they are never stuck with a login that has no workspace.
+  const rollback = () => admin.auth.admin.deleteUser(user.id).catch(() => {});
   const emailCheck = await checkSignupEmail(user.email ?? "");
-  if (!emailCheck.ok) return NextResponse.json({ error: emailCheck.message }, { status: 400 });
+  if (!emailCheck.ok) { await rollback(); return NextResponse.json({ error: emailCheck.message }, { status: 400 }); }
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const ipHash = await hashIp(ip);
   const emailDomain = user.email?.split("@")[1]?.toLowerCase() ?? null;
-  const [{ count: recent }, { count: deviceUsed }, { count: domainUsed }] = await Promise.all([
+  const [{ count: recent }, { count: domainUsed }] = await Promise.all([
     admin.from("signup_log").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
-    admin.from("signup_log").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash),
     emailDomain && !isConsumerDomain(emailDomain)
       ? admin.from("signup_log").select("id", { count: "exact", head: true }).eq("email_domain", emailDomain)
       : Promise.resolve({ count: 0 }),
   ]);
   if ((recent ?? 0) >= MAX_NEW_AGENCIES_PER_IP_PER_DAY) {
+    await rollback();
     return NextResponse.json({ error: "Too many new workspaces from this network today. Try again tomorrow." }, { status: 429 });
   }
-  if ((deviceUsed ?? 0) > 0) {
-    return NextResponse.json({ error: "A free workspace was already created from this device. Upgrade that workspace, or contact us for a second one." }, { status: 409 });
-  }
   if ((domainUsed ?? 0) > 0) {
-    return NextResponse.json({ error: "A free workspace already exists for this email domain. Ask its owner to invite you, or start a paid plan." }, { status: 409 });
+    await rollback();
+    return NextResponse.json({ error: "A free workspace already exists for this email domain. Ask its owner to invite you, or start a paid plan.", code: "signin" }, { status: 409 });
   }
   // Alias dedupe: the same mailbox (gmail dots/plus-tags, plus-tags elsewhere) only gets one free workspace.
   const canonical = canonicalEmail(user.email ?? "");
@@ -99,7 +100,8 @@ export async function POST(req: Request) {
     .ilike("email", `%@${emailCheck.domain}`)
     .limit(500);
   if ((domainMembers ?? []).some((m) => canonicalEmail(m.email ?? "") === canonical)) {
-    return NextResponse.json({ error: "A free workspace already exists for this email address. Sign in instead, or ask its owner to invite you." }, { status: 409 });
+    await rollback();
+    return NextResponse.json({ error: "A free workspace already exists for this email address. Sign in instead, or ask its owner to invite you.", code: "signin" }, { status: 409 });
   }
   const source = /(?:^|;\s*)cd_src=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1];
   await admin.from("signup_log").insert({ ip_hash: ipHash, email_domain: user.email?.split("@")[1]?.toLowerCase() ?? null, source: source ? decodeURIComponent(source).slice(0, 60) : "direct" });
@@ -109,7 +111,7 @@ export async function POST(req: Request) {
     .insert({ name: agencyName })
     .select("id")
     .single();
-  if (aErr || !agency) return NextResponse.json({ error: aErr?.message ?? "agency failed" }, { status: 500 });
+  if (aErr || !agency) { await rollback(); return NextResponse.json({ error: aErr?.message ?? "agency failed" }, { status: 500 }); }
 
   const { error: mErr } = await admin.from("members").insert({
     agency_id: agency.id,
@@ -118,7 +120,7 @@ export async function POST(req: Request) {
     display_name: displayName,
     email: user.email ?? "",
   });
-  if (mErr) return NextResponse.json({ error: mErr.message }, { status: 500 });
+  if (mErr) { await rollback(); return NextResponse.json({ error: mErr.message }, { status: 500 }); }
 
   const { error: gErr } = await admin.rpc("grant_credits", {
     p_agency: agency.id,
@@ -126,7 +128,7 @@ export async function POST(req: Request) {
     p_kind: "grant",
     p_note: "Pilot plan starting credits",
   });
-  if (gErr) return NextResponse.json({ error: gErr.message }, { status: 500 });
+  if (gErr) { await rollback(); return NextResponse.json({ error: gErr.message }, { status: 500 }); }
 
   return NextResponse.json({ ok: true, agencyId: agency.id });
 }

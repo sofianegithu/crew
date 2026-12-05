@@ -128,8 +128,7 @@ export async function POST(req: Request) {
           .insert({
             agency_id: member.agency_id,
             project_id: project.id,
-            kind: "message",
-            author_member: member.id,
+            kind: "system",
             body: "Kickoff: read the brief and give me a short starter plan (3 to 5 bullets), then raise one decision card with your recommendation for the first thing I should approve.",
             mentions: [],
           })

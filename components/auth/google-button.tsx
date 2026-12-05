@@ -14,6 +14,8 @@ function GoogleMark() {
   );
 }
 
+const ENABLED = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
+
 export function GoogleButton({ next }: { next?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export function GoogleButton({ next }: { next?: string }) {
     // otherwise the browser is on its way to Google
   }
 
+  if (!ENABLED) return null;
   return (
     <div>
       <button type="button" onClick={onClick} disabled={busy} className="mx-btn-ghost w-full flex items-center justify-center gap-2.5">
@@ -47,6 +50,7 @@ export function GoogleButton({ next }: { next?: string }) {
 }
 
 export function OrDivider() {
+  if (!ENABLED) return null;
   return (
     <div className="flex items-center gap-3 my-5">
       <div className="h-px flex-1 bg-[rgba(60,40,20,0.14)]" />

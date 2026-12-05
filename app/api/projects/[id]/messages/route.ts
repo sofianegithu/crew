@@ -20,7 +20,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!user || !member) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const text = String(body.body ?? "").trim().slice(0, 4000);
+  if (String(body.body ?? "").trim().length > 4000) {
+    return NextResponse.json({ error: "Messages are 4,000 characters max. Split it into two sends." }, { status: 400 });
+  }
+  const text = String(body.body ?? "").trim();
   const targetAgentId = body.agentId ? String(body.agentId) : null;
   if (!text) return NextResponse.json({ error: "Message is empty" }, { status: 400 });
 

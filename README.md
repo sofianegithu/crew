@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-c45b38.svg">
+  <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-c45b38.svg">
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-1f1c17">
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-1f1c17">
   <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-1f1c17">
@@ -160,4 +160,4 @@ Issues and pull requests are welcome. Please open an issue first for larger chan
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Built by Eventech LLC.
+AGPL-3.0. See [LICENSE](LICENSE). Self-hosting is free; the paid product is the hosted cloud. Built by Eventech LLC.
