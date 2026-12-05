@@ -186,7 +186,7 @@ export function ModernLanding({ look }: { look: Look }) {
             </div>
             <div className="md:col-span-6 rounded-2xl bg-[#0c0b12] text-[#f1f0f7] p-5 font-num text-[13px] leading-7 overflow-x-auto">
               <p className="text-[11px] uppercase tracking-wider opacity-55 mb-2">terminal</p>
-              {["git clone " + REPO_URL, "cd crew && npm install", "cp .env.example .env.local", "npm run dev"].map((l) => <div key={l} className="whitespace-nowrap"><span className="text-[#ff7a4d]">$</span> {l}</div>)}
+              {["git clone " + REPO_URL, "cd cuedelta && npm install", "cp .env.example .env.local", "npm run dev"].map((l) => <div key={l} className="whitespace-nowrap"><span className="text-[#ff7a4d]">$</span> {l}</div>)}
             </div>
           </div>
         </section>

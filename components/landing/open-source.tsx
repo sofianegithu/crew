@@ -5,7 +5,7 @@ import { REPO_URL } from "@/lib/brand";
 import { GithubMark } from "./github";
 import { Reveal } from "./motion";
 
-const LINES = ["git clone " + REPO_URL, "cd crew && npm install", "cp .env.example .env.local", "npm run dev"];
+const LINES = ["git clone " + REPO_URL, "cd cuedelta && npm install", "cp .env.example .env.local", "npm run dev"];
 
 export function OpenSource() {
   return (

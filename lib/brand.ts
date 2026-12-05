@@ -2,4 +2,4 @@
 export const BRAND = "Cuedelta";
 
 /** Public source repository. Update here when the repo is renamed. */
-export const REPO_URL = "https://github.com/sofianegithu/crew";
+export const REPO_URL = "https://github.com/sofianegithu/cuedelta";
