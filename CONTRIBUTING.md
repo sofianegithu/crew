@@ -4,7 +4,7 @@ Thanks for helping. Small, focused pull requests are easiest to review.
 
 ## Run it locally
 
-1. `git clone https://github.com/sofianegithu/crew.git && cd crew && npm install`
+1. `git clone https://github.com/sofianegithu/cuedelta.git && cd cuedelta && npm install`
 2. Copy `.env.example` to `.env.local` and fill in your Supabase project and model keys (see the self-hosting section of the README).
 3. Apply the SQL files in `db/migrations` in order.
 4. `npm run dev`, then open http://localhost:3000.

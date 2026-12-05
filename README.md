@@ -90,8 +90,8 @@ New projects auto-assign the best-fit crew from the brief. You can also talk to 
 You need Node 20+, a Supabase project and a Cloudflare account.
 
 ```bash
-git clone https://github.com/sofianegithu/crew.git
-cd crew
+git clone https://github.com/sofianegithu/cuedelta.git
+cd cuedelta
 npm install
 cp .env.example .env.local     # fill in the values below
 ```
