@@ -6,7 +6,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { DEPARTMENT_META } from "@/lib/agents/starter-library";
 import { usePresence } from "./use-presence";
 import { AgentAvatar, WorkingDots } from "./agent-avatar";
-import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle, Table2, ShieldCheck, Globe, Square } from "lucide-react";
+import { SendHorizonal, AtSign, Check, ListChecks, BarChart3, LineChart, HelpCircle, Table2, ShieldCheck, Globe, Square, Paperclip, Share2 } from "lucide-react";
 import { safeBlocks, type Block } from "@/lib/blocks";
 
 export interface RoomEvent {
@@ -50,6 +50,55 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
   const initialIds = useRef(new Set(initialEvents.map((e) => e.id)));
   const [notice, setNotice] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadFile = useCallback(async (file: File) => {
+    if (uploading) return;
+    setUploading(true);
+    setNotice(null);
+    try {
+      if (file.size > 4 * 1024 * 1024) {
+        setNotice("Files are limited to 4 MB for now.");
+        return;
+      }
+      const buf = await file.arrayBuffer();
+      let bin = "";
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      const res = await fetch(`/api/projects/${projectId}/files`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: file.name, mime: file.type, data: btoa(bin) }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(j.error ?? "The upload failed. Try again.");
+        return;
+      }
+      setNotice(`${file.name} is in the room. Mention an agent to work with it.`);
+    } catch {
+      setNotice("The upload failed. Try again.");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }, [uploading, projectId]);
+
+  const shareProject = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/share`, { method: "POST" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(j.error ?? "Could not create the share link.");
+        return;
+      }
+      await navigator.clipboard.writeText(j.url);
+      setNotice("Read-only link copied. It works for 30 days.");
+    } catch {
+      setNotice("Could not create the share link.");
+    }
+  }, [projectId]);
   // Agents we just sent work to: shown as working immediately, cleared when they reply or after 2 minutes.
   const [pending, setPending] = useState<Record<string, number>>({});
   const running = useMemo(() => [...new Set([...polled, ...Object.keys(pending)])], [polled, pending]);
@@ -204,6 +253,20 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--panel-raised)] hairline text-base md:text-sm resize-none min-h-10 max-h-40"
               />
             </div>
+            <input ref={fileInputRef} type="file" className="hidden" aria-hidden
+              accept=".txt,.md,.csv,.pdf,.docx,.png,.jpg,.jpeg"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f); }} />
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} aria-label="Attach a file"
+              title="Attach a file (PDF, Word, text, CSV, PNG, JPG - 4 MB max)"
+              className="p-2.5 rounded-xl hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] disabled:opacity-40 transition active:scale-95">
+              {uploading ? <span className="block size-4 rounded-full border-2 border-current/40 border-t-current animate-spin" /> : <Paperclip size={16} />}
+            </button>
+            {canDecide && (
+              <button type="button" onClick={() => void shareProject()} aria-label="Share a read-only link" title="Copy a read-only link for clients"
+                className="p-2.5 rounded-xl hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel-raised)] transition active:scale-95">
+                <Share2 size={16} />
+              </button>
+            )}
             <button type="submit" disabled={sending || !draft.trim()} aria-label="Send"
               className="p-2.5 rounded-xl bg-[var(--accent)] text-white disabled:opacity-40 transition active:scale-95">
               {sending ? <span className="block size-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <SendHorizonal size={16} />}
@@ -313,6 +376,37 @@ function RoomEventRow({
       <p className="text-center text-xs text-faint py-1">
         {event.kind === "handoff" ? "⇢ " : ""}{event.body} · <span suppressHydrationWarning>{time}</span>
       </p>
+    );
+  }
+
+  if (event.kind === "file" || blocks.some((b) => b.type === "file")) {
+    const fb = blocks.find((b) => b.type === "file");
+    const sizeKb = fb ? Math.max(1, Math.round(fb.size / 1024)) : null;
+    return (
+      <article className="flex gap-3">
+        <span className="w-10 h-10 mt-0.5 rounded-full shrink-0 flex items-center justify-center text-[11px] font-medium bg-[var(--panel-raised)] text-dim" aria-hidden>
+          {(authorName ?? "?").slice(0, 2).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <header className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-sm font-medium">{authorName}</span>
+            <span className="text-[10px] text-faint" suppressHydrationWarning>{time}</span>
+          </header>
+          <div className="panel-raised hairline rounded-xl p-3 mt-1.5 max-w-md flex items-center gap-3">
+            <Paperclip size={16} className="text-[var(--accent)] shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium truncate">{fb?.name ?? "File"}</p>
+              <p className="text-xs text-faint">{sizeKb ? `${sizeKb} KB · ` : ""}agents can read it from the room</p>
+            </div>
+            {fb && projectId && (
+              <a href={`/api/projects/${projectId}/files?path=${encodeURIComponent(fb.path)}`}
+                className="text-xs px-2.5 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] hover:bg-[var(--panel)] transition shrink-0">
+                Open
+              </a>
+            )}
+          </div>
+        </div>
+      </article>
     );
   }
 
